@@ -20,6 +20,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /** Vista de empresas. Solo captura datos y muestra resultados. */
@@ -32,6 +34,8 @@ public final class EmpresaView {
     private final TextField direccionField = new TextField();
     private final TextField telefonoField = new TextField();
     private final TextField correoField = new TextField();
+    private final TextField idEmpresaField = identificadorLectura("empresa-id-interno");
+    private final HBox idEmpresaDetalle = new HBox(7);
     private final Button crearButton = new Button("Registrar");
     private final Button actualizarButton = new Button("Guardar cambios");
 
@@ -52,6 +56,7 @@ public final class EmpresaView {
                         "Administra las empresas registradas en Zona Acme.", TipoIcono.EMPRESAS),
                 filtros);
 
+        agregarColumnaId("ID", empresa -> String.valueOf(empresa.getId()));
         agregarColumna("NIT", empresa -> empresa.getNit(), 120);
         agregarColumna("Nombre", empresa -> empresa.getNombre(), 220);
         agregarColumna("Telefono", empresa -> valor(empresa.getTelefono()), 130);
@@ -77,7 +82,12 @@ public final class EmpresaView {
         HBox acciones = new HBox(10, crearButton, actualizarButton);
         Label tituloFormulario = new Label("Datos de la empresa");
         tituloFormulario.getStyleClass().add("titulo-formulario-interno");
-        VBox tarjeta = new VBox(17, tituloFormulario, formulario, acciones);
+        configurarDetalleId(idEmpresaDetalle, "ID de empresa", idEmpresaField);
+        Region espacioTitulo = new Region();
+        HBox.setHgrow(espacioTitulo, Priority.ALWAYS);
+        HBox encabezadoFormulario = new HBox(10, tituloFormulario, espacioTitulo, idEmpresaDetalle);
+        encabezadoFormulario.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        VBox tarjeta = new VBox(17, encabezadoFormulario, formulario, acciones);
         tarjeta.getStyleClass().add("tarjeta-formulario");
         tarjeta.setPrefWidth(360);
         tarjeta.setMinWidth(320);
@@ -106,10 +116,35 @@ public final class EmpresaView {
         tabla.getColumns().add(columna);
     }
 
+    private void agregarColumnaId(String titulo,
+            java.util.function.Function<Empresa, String> valor) {
+        TableColumn<Empresa, String> columna = new TableColumn<>(titulo);
+        columna.setCellValueFactory(dato -> new SimpleStringProperty(valor.apply(dato.getValue())));
+        columna.setMinWidth(44); columna.setPrefWidth(54); columna.setMaxWidth(64);
+        tabla.getColumns().add(columna);
+    }
+
+    private TextField identificadorLectura(String id) {
+        TextField campo = new TextField();
+        campo.setId(id); campo.setEditable(false); campo.setPrefWidth(72);
+        campo.getStyleClass().add("campo-id-interno");
+        return campo;
+    }
+
+    private void configurarDetalleId(HBox contenedor, String texto, TextField campo) {
+        Label etiqueta = new Label(texto + ":");
+        etiqueta.getStyleClass().add("etiqueta-campo");
+        contenedor.getChildren().addAll(etiqueta, campo);
+        contenedor.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        contenedor.setVisible(false); contenedor.setManaged(false);
+    }
+
     private String valor(String texto) { return texto == null ? "" : texto; }
 
     private void cargarFormulario(Empresa empresa) {
         if (empresa == null) return;
+        idEmpresaField.setText(String.valueOf(empresa.getId()));
+        idEmpresaDetalle.setVisible(true); idEmpresaDetalle.setManaged(true);
         nitField.setText(empresa.getNit());
         nombreField.setText(empresa.getNombre());
         direccionField.setText(valor(empresa.getDireccion()));

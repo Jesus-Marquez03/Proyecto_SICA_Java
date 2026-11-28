@@ -35,6 +35,8 @@ public final class UsuariosView {
     private final VBox root = new VBox(18);
     private final TableView<Usuario> tabla = new TableView<>();
     private final TextField usuario = new TextField();
+    private final TextField idUsuario = new TextField();
+    private final HBox idUsuarioDetalle = new HBox(7);
     private final TextField nombres = new TextField();
     private final TextField apellidos = new TextField();
     private final TextField correo = new TextField();
@@ -59,6 +61,8 @@ public final class UsuariosView {
         VBox tablaCaja = tarjeta("Usuarios registrados", tabla);
         GridPane formulario = formulario();
         VBox formularioCaja = tarjeta("Datos del usuario", formulario);
+        HBox detalleId = crearDetalleId();
+        formularioCaja.getChildren().add(1, detalleId);
         HBox acciones = new HBox(9, crear, actualizar, cambiarEstado, estado);
         acciones.setAlignment(Pos.CENTER_LEFT);
         formularioCaja.getChildren().add(acciones);
@@ -85,6 +89,9 @@ public final class UsuariosView {
     }
 
     private void configurarTabla() {
+        TableColumn<Usuario, String> id = columna("ID", u -> String.valueOf(u.getId()));
+        id.setMinWidth(44); id.setPrefWidth(54); id.setMaxWidth(64);
+        tabla.getColumns().add(id);
         tabla.getColumns().add(columna("Usuario", Usuario::getNombreUsuario));
         tabla.getColumns().add(columna("Nombre", Usuario::getNombreCompleto));
         tabla.getColumns().add(columna("Correo", Usuario::getCorreo));
@@ -93,6 +100,18 @@ public final class UsuariosView {
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         tabla.setMinHeight(520);
         TablaCopiable.habilitar(tabla);
+    }
+
+    private HBox crearDetalleId() {
+        Label etiqueta = new Label("ID de usuario:");
+        etiqueta.getStyleClass().add("etiqueta-campo");
+        idUsuario.setId("usuario-id-interno");
+        idUsuario.setEditable(false); idUsuario.setPrefWidth(72);
+        idUsuario.getStyleClass().add("campo-id-interno");
+        idUsuarioDetalle.getChildren().addAll(etiqueta, idUsuario);
+        idUsuarioDetalle.setAlignment(Pos.CENTER_LEFT);
+        idUsuarioDetalle.setVisible(false); idUsuarioDetalle.setManaged(false);
+        return idUsuarioDetalle;
     }
 
     private TableColumn<Usuario, String> columna(String titulo,
@@ -151,6 +170,8 @@ public final class UsuariosView {
 
     private void mostrarSeleccion(Usuario seleccionado) {
         if (seleccionado == null) return;
+        idUsuario.setText(String.valueOf(seleccionado.getId()));
+        idUsuarioDetalle.setVisible(true); idUsuarioDetalle.setManaged(true);
         usuario.setText(seleccionado.getNombreUsuario());
         nombres.setText(seleccionado.getNombres());
         apellidos.setText(seleccionado.getApellidos());

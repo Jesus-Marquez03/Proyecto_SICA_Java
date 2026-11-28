@@ -21,6 +21,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
@@ -50,6 +51,11 @@ public final class IncidentesView {
     private final Button registrar = new Button("Registrar incidente");
     private final Button actualizar = new Button("Guardar seguimiento");
     private final Button restringir = new Button("Aplicar prohibicion");
+    private final TextField idIncidenteDetalle = identificadorLectura("incidente-id-detalle");
+    private final TextField idPersonaDetalle = identificadorLectura("incidente-persona-id-detalle");
+    private final TextField idVisitaDetalle = identificadorLectura("incidente-visita-id-detalle");
+    private final TextField idResponsableDetalle = identificadorLectura("incidente-responsable-id-detalle");
+    private final FlowPane relacionesDetalle = new FlowPane(12, 7);
 
     public IncidentesView() {
         construir();
@@ -65,6 +71,9 @@ public final class IncidentesView {
         preparar(filtroVisita, "ID visita"); preparar(filtroPersona, "ID persona");
         preparar(filtroResponsable, "ID responsable"); preparar(filtroDesde, "Desde AAAA-MM-DD");
         preparar(filtroHasta, "Hasta AAAA-MM-DD");
+        filtroVisita.setTooltip(new Tooltip("ID numerico interno de la visita relacionada"));
+        filtroPersona.setTooltip(new Tooltip("ID numerico interno de la persona relacionada"));
+        filtroResponsable.setTooltip(new Tooltip("ID del usuario que reporto el incidente"));
         buscar.getStyleClass().add("boton-principal");
         FlowPane filtros = new FlowPane(9, 9, filtroVisita, filtroPersona, filtroResponsable,
                 filtroDesde, filtroHasta, filtroEstado, buscar);
@@ -116,7 +125,9 @@ public final class IncidentesView {
         HBox accionesBotones = new HBox(10, registrar, actualizar, restringir);
         Label tituloFormulario = new Label("Registro y seguimiento");
         tituloFormulario.getStyleClass().add("titulo-formulario-interno");
-        VBox formularioCaja = new VBox(13, tituloFormulario, formulario, accionesBotones);
+        configurarRelacionesDetalle();
+        VBox formularioCaja = new VBox(13, tituloFormulario, relacionesDetalle,
+                formulario, accionesBotones);
         formularioCaja.getStyleClass().add("tarjeta-formulario");
         VBox cuerpo = new VBox(14, tabla, formularioCaja);
         VBox.setVgrow(tabla, Priority.ALWAYS);
@@ -140,12 +151,47 @@ public final class IncidentesView {
 
     private void mostrarSeleccion(Incidente incidente) {
         if (incidente == null) return;
+        idIncidenteDetalle.setText(idOAusente(incidente.getId()));
+        idPersonaDetalle.setText(incidente.getPersona() == null
+                ? "No asociado" : idOAusente(incidente.getPersona().getId()));
+        idVisitaDetalle.setText(incidente.getVisita() == null
+                ? "No asociado" : idOAusente(incidente.getVisita().getId()));
+        idResponsableDetalle.setText(incidente.getReportadoPor() == null
+                ? "No asociado" : idOAusente(incidente.getReportadoPor().getId()));
+        relacionesDetalle.setVisible(true); relacionesDetalle.setManaged(true);
         visitaId.setText(String.valueOf(incidente.getVisita().getId()));
         tipo.setText(incidente.getTipo()); gravedad.setValue(incidente.getGravedad());
         estado.setValue(incidente.getEstado()); descripcion.setText(incidente.getDescripcion());
         acciones.setText(incidente.getAccionesTomadas());
         fecha.setText(formatoEntrada(incidente.getFechaIncidente()));
     }
+
+    private void configurarRelacionesDetalle() {
+        relacionesDetalle.getStyleClass().add("detalle-ids-relacionados");
+        relacionesDetalle.getChildren().addAll(
+                identificador("ID incidente", idIncidenteDetalle),
+                identificador("ID persona", idPersonaDetalle),
+                identificador("ID visita", idVisitaDetalle),
+                identificador("ID responsable", idResponsableDetalle));
+        relacionesDetalle.setVisible(false); relacionesDetalle.setManaged(false);
+    }
+
+    private HBox identificador(String texto, TextField campo) {
+        Label etiqueta = new Label(texto + ":");
+        etiqueta.getStyleClass().add("etiqueta-campo");
+        HBox resultado = new HBox(6, etiqueta, campo);
+        resultado.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        return resultado;
+    }
+
+    private TextField identificadorLectura(String id) {
+        TextField campo = new TextField();
+        campo.setId(id); campo.setEditable(false); campo.setPrefWidth(78);
+        campo.getStyleClass().add("campo-id-interno");
+        return campo;
+    }
+
+    private String idOAusente(Long id) { return id == null ? "No asociado" : String.valueOf(id); }
 
     private void columna(String titulo, java.util.function.Function<Incidente, String> valor,
             double ancho) {
