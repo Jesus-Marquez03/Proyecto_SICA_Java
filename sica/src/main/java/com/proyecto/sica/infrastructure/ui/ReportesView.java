@@ -11,6 +11,7 @@ import com.proyecto.sica.infrastructure.ui.components.TablaCopiable;
 import com.proyecto.sica.infrastructure.ui.components.TipoIcono;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -90,12 +91,24 @@ public final class ReportesView {
     }
 
     private void configurarTablas() {
-        tablaDentro.getColumns().add(columnaPersona("Solicitud", PersonaDentroReporte::solicitud));
-        tablaDentro.getColumns().add(columnaPersona("Persona", PersonaDentroReporte::persona));
-        tablaDentro.getColumns().add(columnaPersona("Documento", PersonaDentroReporte::documento));
-        tablaDentro.getColumns().add(columnaPersona("Empresa", PersonaDentroReporte::empresa));
-        tablaDentro.getColumns().add(columnaPersona("Ingreso", p -> p.fechaIngreso() == null
-                ? "--" : p.fechaIngreso().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))));
+        tablaDentro.setId("reportes-personas-dentro");
+        tablaEstados.setId("reportes-estados-visita");
+        tablaGravedad.setId("reportes-incidentes-gravedad");
+        TableColumn<PersonaDentroReporte, String> solicitud =
+                columnaPersona("Solicitud", PersonaDentroReporte::solicitud);
+        TableColumn<PersonaDentroReporte, String> persona =
+                columnaPersona("Persona", PersonaDentroReporte::persona);
+        TableColumn<PersonaDentroReporte, String> documento =
+                columnaPersona("Documento", PersonaDentroReporte::documento);
+        TableColumn<PersonaDentroReporte, String> empresa =
+                columnaPersona("Empresa", PersonaDentroReporte::empresa);
+        TableColumn<PersonaDentroReporte, String> ingreso = columnaPersona("Ingreso",
+                p -> p.fechaIngreso() == null ? "--" : p.fechaIngreso().format(
+                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        solicitud.setMinWidth(150); persona.setMinWidth(145); documento.setMinWidth(135);
+        empresa.setMinWidth(155); ingreso.setMinWidth(130);
+        tablaDentro.getColumns().addAll(solicitud, persona, documento, empresa, ingreso);
+        ajustarColumnas(tablaDentro, 0.22, 0.21, 0.18, 0.23, 0.16);
         configurarCategorias(tablaEstados);
         configurarCategorias(tablaGravedad);
         TablaCopiable.habilitar(tablaDentro);
@@ -115,8 +128,21 @@ public final class ReportesView {
         categoria.setCellValueFactory(d -> new ReadOnlyObjectWrapper<>(d.getValue().categoria()));
         TableColumn<ConteoCategoria, Long> cantidad = new TableColumn<>("Cantidad");
         cantidad.setCellValueFactory(d -> new ReadOnlyObjectWrapper<>(d.getValue().cantidad()));
+        categoria.setMinWidth(230);
+        cantidad.setMinWidth(90);
         tabla.getColumns().add(categoria);
         tabla.getColumns().add(cantidad);
+        ajustarColumnas(tabla, 0.82, 0.18);
+    }
+
+    private <S> void ajustarColumnas(TableView<S> tabla, double... proporciones) {
+        tabla.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        for (int indice = 0; indice < proporciones.length; indice++) {
+            TableColumn<S, ?> columna = tabla.getColumns().get(indice);
+            columna.setResizable(false);
+            columna.prefWidthProperty().bind(Bindings.max(0,
+                    tabla.widthProperty().subtract(18)).multiply(proporciones[indice]));
+        }
     }
 
     private Tab tab(String titulo, javafx.scene.Node contenido) {
