@@ -47,6 +47,7 @@ public final class PersonaView {
     private final Label estadoLabel = new Label("Estado: nuevo registro");
     private final Button crearButton = new Button("Registrar");
     private final Button actualizarButton = new Button("Guardar cambios");
+    private final Button limpiarButton = new Button("Limpiar");
 
     public PersonaView() {
         construir();
@@ -99,8 +100,11 @@ public final class PersonaView {
         estadoLabel.getStyleClass().add("estado-acceso-formulario");
         crearButton.getStyleClass().add("boton-principal");
         actualizarButton.getStyleClass().add("boton-neutro");
+        limpiarButton.setId("persona-limpiar");
+        limpiarButton.getStyleClass().add("boton-neutro");
         crearButton.setOnAction(evento -> onCrear.run());
         actualizarButton.setOnAction(evento -> onActualizar.run());
+        limpiarButton.setOnAction(evento -> limpiarFormulario());
         Label tituloFormulario = new Label("Datos de la persona");
         tituloFormulario.getStyleClass().add("titulo-formulario-interno");
         configurarDetalleId(idPersonaDetalle, "ID de persona", idPersonaField);
@@ -109,7 +113,7 @@ public final class PersonaView {
         HBox encabezadoFormulario = new HBox(10, tituloFormulario, espacioTitulo, idPersonaDetalle);
         encabezadoFormulario.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         VBox tarjeta = new VBox(16, encabezadoFormulario, formulario,
-                estadoLabel, new HBox(10, crearButton, actualizarButton));
+                estadoLabel, new HBox(10, crearButton, actualizarButton, limpiarButton));
         tarjeta.getStyleClass().add("tarjeta-formulario");
         tarjeta.setPrefWidth(380);
         tarjeta.setMinWidth(330);
@@ -176,6 +180,23 @@ public final class PersonaView {
         correoField.setText(valor(persona.getCorreo()));
         fotoUrlField.setText(valor(persona.getFotoUrl()));
         estadoLabel.setText("Estado: " + persona.getEstadoAcceso().getNombre());
+    }
+
+    /** Prepara el formulario para registrar una persona sin alterar la lista cargada. */
+    public void limpiarFormulario() {
+        tabla.getSelectionModel().clearSelection();
+        idPersonaField.clear();
+        idPersonaDetalle.setVisible(false); idPersonaDetalle.setManaged(false);
+        tipoPersonaCombo.setValue(TipoPersona.VISITANTE);
+        empresaCombo.setValue(null);
+        tipoDocumentoField.setText("CC");
+        numeroDocumentoField.clear();
+        nombresField.clear();
+        apellidosField.clear();
+        telefonoField.clear();
+        correoField.clear();
+        fotoUrlField.clear();
+        estadoLabel.setText("Estado: nuevo registro");
     }
 
     private String valor(String texto) { return texto == null ? "" : texto; }

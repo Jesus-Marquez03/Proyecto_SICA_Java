@@ -38,6 +38,7 @@ public final class EmpresaView {
     private final HBox idEmpresaDetalle = new HBox(7);
     private final Button crearButton = new Button("Registrar");
     private final Button actualizarButton = new Button("Guardar cambios");
+    private final Button limpiarButton = new Button("Limpiar");
 
     public EmpresaView() {
         construir();
@@ -77,9 +78,12 @@ public final class EmpresaView {
         agregarCampo(formulario, 4, "Correo", correoField);
         crearButton.getStyleClass().add("boton-principal");
         actualizarButton.getStyleClass().add("boton-neutro");
+        limpiarButton.setId("empresa-limpiar");
+        limpiarButton.getStyleClass().add("boton-neutro");
         crearButton.setOnAction(evento -> onCrear.run());
         actualizarButton.setOnAction(evento -> onActualizar.run());
-        HBox acciones = new HBox(10, crearButton, actualizarButton);
+        limpiarButton.setOnAction(evento -> limpiarFormulario());
+        HBox acciones = new HBox(10, crearButton, actualizarButton, limpiarButton);
         Label tituloFormulario = new Label("Datos de la empresa");
         tituloFormulario.getStyleClass().add("titulo-formulario-interno");
         configurarDetalleId(idEmpresaDetalle, "ID de empresa", idEmpresaField);
@@ -150,6 +154,18 @@ public final class EmpresaView {
         direccionField.setText(valor(empresa.getDireccion()));
         telefonoField.setText(valor(empresa.getTelefono()));
         correoField.setText(valor(empresa.getCorreo()));
+    }
+
+    /** Prepara el formulario para registrar una empresa sin alterar la lista cargada. */
+    public void limpiarFormulario() {
+        tabla.getSelectionModel().clearSelection();
+        idEmpresaField.clear();
+        idEmpresaDetalle.setVisible(false); idEmpresaDetalle.setManaged(false);
+        nitField.clear();
+        nombreField.clear();
+        direccionField.clear();
+        telefonoField.clear();
+        correoField.clear();
     }
 
     private Runnable onCrear = () -> { };

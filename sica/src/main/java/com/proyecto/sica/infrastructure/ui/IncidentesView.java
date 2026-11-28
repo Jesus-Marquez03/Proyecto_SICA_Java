@@ -51,6 +51,7 @@ public final class IncidentesView {
     private final Button registrar = new Button("Registrar incidente");
     private final Button actualizar = new Button("Guardar seguimiento");
     private final Button restringir = new Button("Aplicar prohibicion");
+    private final Button limpiar = new Button("Limpiar");
     private final TextField idIncidenteDetalle = identificadorLectura("incidente-id-detalle");
     private final TextField idPersonaDetalle = identificadorLectura("incidente-persona-id-detalle");
     private final TextField idVisitaDetalle = identificadorLectura("incidente-visita-id-detalle");
@@ -122,7 +123,10 @@ public final class IncidentesView {
         registrar.getStyleClass().add("boton-principal");
         actualizar.getStyleClass().add("boton-neutro");
         restringir.getStyleClass().add("boton-critico");
-        HBox accionesBotones = new HBox(10, registrar, actualizar, restringir);
+        limpiar.setId("incidente-limpiar");
+        limpiar.getStyleClass().add("boton-neutro");
+        limpiar.setOnAction(evento -> limpiarFormulario());
+        HBox accionesBotones = new HBox(10, registrar, actualizar, restringir, limpiar);
         Label tituloFormulario = new Label("Registro y seguimiento");
         tituloFormulario.getStyleClass().add("titulo-formulario-interno");
         configurarRelacionesDetalle();
@@ -164,6 +168,24 @@ public final class IncidentesView {
         estado.setValue(incidente.getEstado()); descripcion.setText(incidente.getDescripcion());
         acciones.setText(incidente.getAccionesTomadas());
         fecha.setText(formatoEntrada(incidente.getFechaIncidente()));
+    }
+
+    /** Limpia solo el formulario inferior y conserva filtros y resultados. */
+    public void limpiarFormulario() {
+        tabla.getSelectionModel().clearSelection();
+        idIncidenteDetalle.clear();
+        idPersonaDetalle.clear();
+        idVisitaDetalle.clear();
+        idResponsableDetalle.clear();
+        relacionesDetalle.setVisible(false); relacionesDetalle.setManaged(false);
+        visitaId.clear();
+        tipo.clear();
+        fecha.clear();
+        justificacion.clear();
+        descripcion.clear();
+        acciones.clear();
+        gravedad.setValue(GravedadIncidente.BAJA);
+        estado.setValue(EstadoIncidente.ABIERTO);
     }
 
     private void configurarRelacionesDetalle() {
