@@ -9,6 +9,7 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.ComboBox;
 import javafx.scene.Scene;
 import javafx.scene.layout.VBox;
@@ -46,9 +47,19 @@ class TablaCopiableTest {
             tabla.getItems().add(new Fila("CC 123456789", "Nombre completo", "secreto"));
             TablaCopiable.habilitar(tabla);
             tabla.getSelectionModel().clearAndSelect(0, documento);
+            VBox root = new VBox(tabla);
+            new Scene(root, 520, 180);
+            root.applyCss();
+            root.layout();
 
             assertEquals("CC 123456789", TablaCopiable.textoCeldaSeleccionada(tabla));
             assertEquals("CC 123456789\tNombre completo", TablaCopiable.textoFila(tabla, 0));
+            TableCell<?, ?> celda = root.lookupAll(".table-cell").stream()
+                    .filter(TableCell.class::isInstance)
+                    .map(TableCell.class::cast)
+                    .filter(valor -> "CC 123456789".equals(valor.getText()))
+                    .findFirst().orElseThrow();
+            assertEquals("CC 123456789", celda.getTooltip().getText());
             return null;
         });
         Platform.runLater(prueba);
