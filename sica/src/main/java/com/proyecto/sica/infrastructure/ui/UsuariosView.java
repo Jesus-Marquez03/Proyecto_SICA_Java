@@ -12,6 +12,7 @@ import com.proyecto.sica.infrastructure.ui.components.TipoIcono;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -67,10 +68,17 @@ public final class UsuariosView {
         acciones.setAlignment(Pos.CENTER_LEFT);
         formularioCaja.getChildren().add(acciones);
         HBox cuerpo = new HBox(14, tablaCaja, formularioCaja);
+        cuerpo.setId("usuarios-contenido");
+        tablaCaja.setId("usuarios-tarjeta-listado");
+        formularioCaja.setId("usuarios-tarjeta-formulario");
         HBox.setHgrow(tablaCaja, Priority.ALWAYS);
         HBox.setHgrow(formularioCaja, Priority.ALWAYS);
-        tablaCaja.setMinWidth(520);
-        formularioCaja.setMinWidth(380);
+        tablaCaja.setMinWidth(440); tablaCaja.setMaxWidth(Double.MAX_VALUE);
+        formularioCaja.setMinWidth(480); formularioCaja.setMaxWidth(Double.MAX_VALUE);
+        tablaCaja.prefWidthProperty().bind(Bindings.max(0,
+                cuerpo.widthProperty().subtract(14)).multiply(0.44));
+        formularioCaja.prefWidthProperty().bind(Bindings.max(0,
+                cuerpo.widthProperty().subtract(14)).multiply(0.56));
         root.getChildren().add(cuerpo);
 
         crear.getStyleClass().add("boton-principal");
@@ -89,17 +97,32 @@ public final class UsuariosView {
     }
 
     private void configurarTabla() {
+        tabla.setId("usuarios-tabla");
         TableColumn<Usuario, String> id = columna("ID", u -> String.valueOf(u.getId()));
-        id.setMinWidth(44); id.setPrefWidth(54); id.setMaxWidth(64);
-        tabla.getColumns().add(id);
-        tabla.getColumns().add(columna("Usuario", Usuario::getNombreUsuario));
-        tabla.getColumns().add(columna("Nombre", Usuario::getNombreCompleto));
-        tabla.getColumns().add(columna("Correo", Usuario::getCorreo));
-        tabla.getColumns().add(columna("Rol", u -> u.getRol().getNombre()));
-        tabla.getColumns().add(columna("Estado", u -> u.isActivo() ? "Activo" : "Inactivo"));
-        tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        TableColumn<Usuario, String> nombreUsuario = columna("Usuario", Usuario::getNombreUsuario);
+        TableColumn<Usuario, String> nombre = columna("Nombre", Usuario::getNombreCompleto);
+        TableColumn<Usuario, String> correoColumna = columna("Correo", Usuario::getCorreo);
+        TableColumn<Usuario, String> rolColumna = columna("Rol", u -> u.getRol().getNombre());
+        TableColumn<Usuario, String> estadoColumna =
+                columna("Estado", u -> u.isActivo() ? "Activo" : "Inactivo");
+        id.setMinWidth(40); nombreUsuario.setMinWidth(60); nombre.setMinWidth(75);
+        correoColumna.setMinWidth(90); rolColumna.setMinWidth(75);
+        estadoColumna.setMinWidth(50);
+        tabla.getColumns().addAll(id, nombreUsuario, nombre, correoColumna,
+                rolColumna, estadoColumna);
+        ajustarColumnasTabla(0.08, 0.16, 0.21, 0.25, 0.19, 0.11);
         tabla.setMinHeight(520);
         TablaCopiable.habilitar(tabla);
+    }
+
+    private void ajustarColumnasTabla(double... proporciones) {
+        tabla.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        for (int indice = 0; indice < proporciones.length; indice++) {
+            TableColumn<?, ?> columna = tabla.getColumns().get(indice);
+            columna.setResizable(false);
+            columna.prefWidthProperty().bind(Bindings.max(0,
+                    tabla.widthProperty().subtract(18)).multiply(proporciones[indice]));
+        }
     }
 
     private HBox crearDetalleId() {
@@ -126,18 +149,18 @@ public final class UsuariosView {
         grid.getStyleClass().add("formulario-administrativo");
         grid.setHgap(12);
         grid.setVgap(9);
-        subtitulo(grid, 0, "Identificacion del usuario");
+        subtitulo(grid, 0, "IDENTIFICACI\u00D3N DEL USUARIO");
         agregar(grid, 1, "Nombre de usuario", usuario);
-        subtitulo(grid, 2, "Informacion personal");
+        subtitulo(grid, 2, "INFORMACI\u00D3N PERSONAL");
         agregar(grid, 3, "Nombres", nombres);
         agregar(grid, 4, "Apellidos", apellidos);
         agregar(grid, 5, "Correo", correo);
-        subtitulo(grid, 6, "Datos de acceso");
+        subtitulo(grid, 6, "DATOS DE ACCESO");
         agregar(grid, 7, "Contrasena inicial", password);
-        subtitulo(grid, 8, "Rol y empresa");
+        subtitulo(grid, 8, "ROL Y EMPRESA");
         agregar(grid, 9, "Rol", rol);
         agregar(grid, 10, "Empresa", empresa);
-        subtitulo(grid, 11, "Permisos consultables");
+        subtitulo(grid, 11, "PERMISOS CONSULTABLES");
         agregar(grid, 12, "Permisos del rol", permisos);
         return grid;
     }
@@ -145,6 +168,8 @@ public final class UsuariosView {
     private void subtitulo(GridPane grid, int fila, String texto) {
         Label subtitulo = new Label(texto);
         subtitulo.getStyleClass().add("subtitulo-formulario");
+        subtitulo.setMaxWidth(Double.MAX_VALUE);
+        GridPane.setHgrow(subtitulo, Priority.ALWAYS);
         grid.add(subtitulo, 0, fila, 2, 1);
     }
 

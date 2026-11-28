@@ -270,10 +270,12 @@
 
 .titulo-formulario-interno { -fx-font-size: 17px; -fx-font-weight: 800; -fx-text-fill: #111111; }
 .subtitulo-formulario {
-    -fx-font-size: 11px;
+    -fx-font-size: 12px;
     -fx-font-weight: 800;
-    -fx-text-fill: #333333;
-    -fx-padding: 7px 0 2px 0;
+    -fx-text-fill: #111111;
+    -fx-padding: 8px 0 4px 0;
+    -fx-border-color: transparent transparent #d8d8d8 transparent;
+    -fx-border-width: 0 0 1px 0;
 }
 .formulario-administrativo .etiqueta-campo,
 .formulario-incidente .etiqueta-campo { -fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #4e4e4e; }

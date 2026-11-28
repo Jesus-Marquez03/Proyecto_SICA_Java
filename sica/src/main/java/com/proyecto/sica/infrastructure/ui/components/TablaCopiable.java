@@ -8,6 +8,7 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TablePosition;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
@@ -31,10 +32,15 @@ public final class TablaCopiable {
     private static <S, T> void configurarColumna(TableView<S> tabla,
             TableColumn<S, T> columna) {
         columna.setCellFactory(c -> new TableCell<>() {
+            private final Tooltip tooltip = new Tooltip();
+
             @Override
             protected void updateItem(T valor, boolean vacia) {
                 super.updateItem(valor, vacia);
-                setText(vacia || valor == null ? null : String.valueOf(valor));
+                String texto = vacia || valor == null ? null : String.valueOf(valor);
+                setText(texto);
+                tooltip.setText(texto == null ? "" : texto);
+                setTooltip(texto == null ? null : tooltip);
             }
 
             {
