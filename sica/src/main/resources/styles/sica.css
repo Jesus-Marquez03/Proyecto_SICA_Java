@@ -279,6 +279,21 @@
 .formulario-incidente .etiqueta-campo { -fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #4e4e4e; }
 .campo-formulario { -fx-min-height: 39px; -fx-pref-height: 39px; }
 .text-area.campo-formulario { -fx-min-height: 70px; -fx-pref-height: 70px; }
+.campo-id-interno {
+    -fx-min-height: 29px;
+    -fx-pref-height: 29px;
+    -fx-background-color: #f4f4f4;
+    -fx-border-color: #d8d8d8;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-text-fill: #222222;
+    -fx-padding: 4px 8px;
+}
+.detalle-ids-relacionados {
+    -fx-background-color: #f4f4f4;
+    -fx-background-radius: 10px;
+    -fx-padding: 7px 10px;
+}
 .estado-acceso-formulario {
     -fx-background-color: #f4f4f4;
     -fx-background-radius: 9px;

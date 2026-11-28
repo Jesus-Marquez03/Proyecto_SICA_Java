@@ -24,6 +24,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /** Vista JavaFX para registrar, buscar y editar personas. */
@@ -40,6 +42,8 @@ public final class PersonaView {
     private final TextField telefonoField = new TextField();
     private final TextField correoField = new TextField();
     private final TextField fotoUrlField = new TextField();
+    private final TextField idPersonaField = identificadorLectura("persona-id-interno");
+    private final HBox idPersonaDetalle = new HBox(7);
     private final Label estadoLabel = new Label("Estado: nuevo registro");
     private final Button crearButton = new Button("Registrar");
     private final Button actualizarButton = new Button("Guardar cambios");
@@ -61,6 +65,7 @@ public final class PersonaView {
                         "Consulta y administra trabajadores e invitados.", TipoIcono.PERSONAS),
                 filtros);
 
+        agregarColumnaId("ID", persona -> String.valueOf(persona.getId()));
         agregarColumna("Documento", persona -> persona.getTipoDocumento()
                 + " " + persona.getNumeroDocumento(), 145);
         agregarColumna("Nombre", Persona::getNombreCompleto, 220);
@@ -98,7 +103,12 @@ public final class PersonaView {
         actualizarButton.setOnAction(evento -> onActualizar.run());
         Label tituloFormulario = new Label("Datos de la persona");
         tituloFormulario.getStyleClass().add("titulo-formulario-interno");
-        VBox tarjeta = new VBox(16, tituloFormulario, formulario,
+        configurarDetalleId(idPersonaDetalle, "ID de persona", idPersonaField);
+        Region espacioTitulo = new Region();
+        HBox.setHgrow(espacioTitulo, Priority.ALWAYS);
+        HBox encabezadoFormulario = new HBox(10, tituloFormulario, espacioTitulo, idPersonaDetalle);
+        encabezadoFormulario.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        VBox tarjeta = new VBox(16, encabezadoFormulario, formulario,
                 estadoLabel, new HBox(10, crearButton, actualizarButton));
         tarjeta.getStyleClass().add("tarjeta-formulario");
         tarjeta.setPrefWidth(380);
@@ -129,8 +139,33 @@ public final class PersonaView {
         tabla.getColumns().add(columna);
     }
 
+    private void agregarColumnaId(String titulo,
+            java.util.function.Function<Persona, String> valor) {
+        TableColumn<Persona, String> columna = new TableColumn<>(titulo);
+        columna.setCellValueFactory(dato -> new SimpleStringProperty(valor.apply(dato.getValue())));
+        columna.setMinWidth(44); columna.setPrefWidth(54); columna.setMaxWidth(64);
+        tabla.getColumns().add(columna);
+    }
+
+    private TextField identificadorLectura(String id) {
+        TextField campo = new TextField();
+        campo.setId(id); campo.setEditable(false); campo.setPrefWidth(72);
+        campo.getStyleClass().add("campo-id-interno");
+        return campo;
+    }
+
+    private void configurarDetalleId(HBox contenedor, String texto, TextField campo) {
+        Label etiqueta = new Label(texto + ":");
+        etiqueta.getStyleClass().add("etiqueta-campo");
+        contenedor.getChildren().addAll(etiqueta, campo);
+        contenedor.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        contenedor.setVisible(false); contenedor.setManaged(false);
+    }
+
     private void cargarFormulario(Persona persona) {
         if (persona == null) return;
+        idPersonaField.setText(String.valueOf(persona.getId()));
+        idPersonaDetalle.setVisible(true); idPersonaDetalle.setManaged(true);
         tipoPersonaCombo.setValue(persona.getTipoPersona());
         empresaCombo.setValue(persona.getEmpresa());
         tipoDocumentoField.setText(persona.getTipoDocumento());

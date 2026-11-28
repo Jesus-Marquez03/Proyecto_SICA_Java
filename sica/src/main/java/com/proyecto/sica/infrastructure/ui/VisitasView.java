@@ -168,6 +168,9 @@ public final class VisitasView {
 
     private TableView<Visita> crearTabla() {
         TableView<Visita> tabla = new TableView<>();
+        TableColumn<Visita, String> id = agregarColumna(tabla, "ID",
+                visita -> visita.getId() == null ? "" : String.valueOf(visita.getId()));
+        id.setMinWidth(44); id.setPrefWidth(54); id.setMaxWidth(64);
         agregarColumna(tabla, "Solicitud", Visita::getNumeroSolicitud);
         agregarColumna(tabla, "Persona", visita -> visita.getVisitante().getNombreCompleto());
         agregarColumna(tabla, "Documento", visita -> visita.getVisitante().getNumeroDocumento());
@@ -183,12 +186,13 @@ public final class VisitasView {
         return tabla;
     }
 
-    private void agregarColumna(TableView<Visita> tabla, String titulo,
+    private TableColumn<Visita, String> agregarColumna(TableView<Visita> tabla, String titulo,
             java.util.function.Function<Visita, String> valor) {
         TableColumn<Visita, String> columna = new TableColumn<>(titulo);
         columna.setCellValueFactory(dato -> new SimpleStringProperty(
                 valor.apply(dato.getValue()) == null ? "" : valor.apply(dato.getValue())));
         tabla.getColumns().add(columna);
+        return columna;
     }
 
     private void estilizarAcciones(Button... botones) {
