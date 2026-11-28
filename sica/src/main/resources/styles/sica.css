@@ -334,13 +334,6 @@
 .tab-pane .tab-content-area { -fx-background-color: rgba(255,255,255,0.84); -fx-background-radius: 0 12px 12px 12px; }
 
 .etiqueta-campo { -fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #555555; }
-.segmento-huella {
-    -fx-fill: transparent;
-    -fx-stroke: #161616;
-    -fx-stroke-width: 1.65px;
-    -fx-stroke-line-cap: round;
-    -fx-stroke-line-join: round;
-}
 .check-operacion {
     -fx-fill: transparent;
     -fx-stroke: #111111;

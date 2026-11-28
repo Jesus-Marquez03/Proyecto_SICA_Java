@@ -467,7 +467,7 @@ Lista manual recomendada: iniciar con cada rol, recorrer las nueve opciones, pro
 - Fabrica simple: `FabricaVisita` centraliza la construccion valida de cada tipo de solicitud.
 - Polling Observer: el actualizador entrega periodicamente una lista a su callback sin acoplarse a la vista.
 - Read model: `RegistroAuditoria` expone una lectura inmutable separada de `EventoAuditoria`, que representa una escritura nueva.
-- Componentes reutilizables: `IconosSica`, `TarjetaMetrica`, `EncabezadoModulo`, `FondoArquitectonico` y `HuellaBiometrica` concentran solo presentacion compartida.
+- Componentes reutilizables: `IconosSica`, `TarjetaMetrica`, `EncabezadoModulo`, `FondoArquitectonico` y `NotificacionOperacion` concentran solo presentacion compartida.
 
 No se agregaron patrones cuyo uso no fuera necesario.
 

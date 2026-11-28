@@ -20,7 +20,6 @@ import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Group;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.SVGPath;
@@ -89,29 +88,8 @@ class AnimacionNotificacionTest {
     }
 
     @Test
-    void huellaPermaneceCompletaDentroDeLaRegionYComparteCentroConCheck() throws Exception {
+    void checkEsElUnicoGraficoYPermaneceCentradoEnLaRegion() throws Exception {
         FutureTask<Void> prueba = new FutureTask<>(() -> {
-            HuellaBiometrica huella = HuellaBiometrica.compacta();
-            huella.mostrarCompleta();
-            StackPane region = new StackPane(huella);
-            region.setMinSize(68, 68);
-            region.setPrefSize(68, 68);
-            region.setMaxSize(68, 68);
-            StackPane rootHuella = new StackPane(region);
-            Scene escenaHuella = new Scene(rootHuella, 120, 120);
-            escenaHuella.getStylesheets().add(
-                    getClass().getResource("/styles/sica.css").toExternalForm());
-            rootHuella.applyCss();
-            rootHuella.layout();
-
-            Group dibujo = (Group) huella.getChildren().get(0);
-            assertTrue(dibujo.getChildren().size() >= 15);
-            Bounds limites = dibujo.getBoundsInParent();
-            assertTrue(limites.getMinX() >= 0 && limites.getMaxX() <= 60,
-                    "La huella excede el ancho asignado");
-            assertTrue(limites.getMinY() >= 0 && limites.getMaxY() <= 70,
-                    "La huella excede el alto asignado");
-
             NotificacionOperacion notificacion = new NotificacionOperacion();
             StackPane rootNotificacion = new StackPane(notificacion);
             Scene escenaNotificacion = new Scene(rootNotificacion, 520, 180);
@@ -122,12 +100,14 @@ class AnimacionNotificacionTest {
 
             HBox tarjeta = notificacion;
             StackPane icono = (StackPane) tarjeta.getChildren().get(0);
-            HuellaBiometrica huellaTarjeta = (HuellaBiometrica) icono.getChildren().get(0);
-            SVGPath check = (SVGPath) icono.getChildren().get(1);
-            Bounds limitesHuella = huellaTarjeta.getBoundsInParent();
+            assertEquals(1, icono.getChildren().size());
+            SVGPath check = (SVGPath) icono.getChildren().get(0);
             Bounds limitesCheck = check.getBoundsInParent();
-            assertEquals(limitesHuella.getCenterX(), limitesCheck.getCenterX(), 0.2);
-            assertEquals(limitesHuella.getCenterY(), limitesCheck.getCenterY(), 0.2);
+            assertEquals("M7 17L13 23L27 9", check.getContent());
+            assertEquals(34, limitesCheck.getCenterX(), 0.2);
+            assertEquals(34, limitesCheck.getCenterY(), 0.2);
+            assertTrue(limitesCheck.getMinX() >= 0 && limitesCheck.getMaxX() <= 68);
+            assertTrue(limitesCheck.getMinY() >= 0 && limitesCheck.getMaxY() <= 68);
             return null;
         });
         Platform.runLater(prueba);
@@ -158,11 +138,11 @@ class AnimacionNotificacionTest {
 
             Timeline evidencia = new Timeline(
                     fotograma(100, "01-entrada.png", root, destino, capturas),
-                    fotograma(500, "02-huella-parcial.png", root, destino, capturas),
-                    fotograma(940, "03-huella-completa.png", root, destino, capturas),
-                    fotograma(1180, "04-transformacion.png", root, destino, capturas),
-                    fotograma(1500, "05-check.png", root, destino, capturas),
-                    fotograma(3150, "06-salida.png", root, destino, capturas));
+                    fotograma(480, "02-check-parcial.png", root, destino, capturas),
+                    fotograma(960, "03-check-completo.png", root, destino, capturas),
+                    fotograma(1800, "04-permanencia.png", root, destino, capturas),
+                    fotograma(3080, "05-salida.png", root, destino, capturas),
+                    fotograma(3250, "06-fin.png", root, destino, capturas));
             evidencia.playFromStart();
         });
 
