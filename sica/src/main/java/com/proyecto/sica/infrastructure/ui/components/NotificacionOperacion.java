@@ -2,10 +2,13 @@ package com.proyecto.sica.infrastructure.ui.components;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
 import javafx.animation.ParallelTransition;
 import javafx.animation.PauseTransition;
 import javafx.animation.ScaleTransition;
 import javafx.animation.SequentialTransition;
+import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -19,8 +22,8 @@ import javafx.util.Duration;
 public final class NotificacionOperacion extends HBox {
     static final double ANCHO = 344;
     static final double ALTO = 104;
+    private static final double LONGITUD_CHECK = 48;
 
-    private final HuellaBiometrica huella = HuellaBiometrica.compacta();
     private final SVGPath check = new SVGPath();
     private final Label detalle = new Label();
     private SequentialTransition ciclo;
@@ -38,11 +41,9 @@ public final class NotificacionOperacion extends HBox {
 
         check.setContent("M7 17L13 23L27 9");
         check.getStyleClass().add("check-operacion");
-        check.setOpacity(0);
-        check.setScaleX(0.72);
-        check.setScaleY(0.72);
+        check.getStrokeDashArray().setAll(LONGITUD_CHECK, LONGITUD_CHECK);
 
-        StackPane icono = new StackPane(huella, check);
+        StackPane icono = new StackPane(check);
         icono.setAlignment(Pos.CENTER);
         icono.setMinSize(68, 68);
         icono.setPrefSize(68, 68);
@@ -67,30 +68,23 @@ public final class NotificacionOperacion extends HBox {
         setVisible(true);
 
         ParallelTransition entrada = crearEntrada();
-        PauseTransition dibujo = new PauseTransition(Duration.millis(790));
-        dibujo.setOnFinished(evento -> huella.mostrarCompleta());
-        ParallelTransition transformacion = crearTransformacion();
-        PauseTransition permanencia = new PauseTransition(Duration.millis(1650));
+        Timeline dibujoCheck = crearDibujoCheck();
+        PauseTransition permanencia = new PauseTransition(Duration.millis(2040));
         ParallelTransition salida = crearSalida();
 
-        entrada.setOnFinished(evento -> huella.revelar());
-        ciclo = new SequentialTransition(entrada, dibujo, transformacion, permanencia, salida);
+        ciclo = new SequentialTransition(entrada, dibujoCheck, permanencia, salida);
         ciclo.setOnFinished(evento -> {
             setVisible(false);
-            huella.detener();
             ciclo = null;
         });
         ciclo.playFromStart();
     }
 
     private void prepararEstadoInicial() {
-        huella.reiniciar();
-        huella.setOpacity(1);
-        huella.setScaleX(1);
-        huella.setScaleY(1);
-        check.setOpacity(0);
-        check.setScaleX(0.72);
-        check.setScaleY(0.72);
+        check.setStrokeDashOffset(LONGITUD_CHECK);
+        check.setOpacity(1);
+        check.setScaleX(0.86);
+        check.setScaleY(0.86);
         setOpacity(0);
         setTranslateY(-9);
         setScaleX(0.98);
@@ -113,26 +107,17 @@ public final class NotificacionOperacion extends HBox {
         return new ParallelTransition(fade, movimiento, escala);
     }
 
-    private ParallelTransition crearTransformacion() {
-        FadeTransition ocultarHuella = new FadeTransition(Duration.millis(360), huella);
-        ocultarHuella.setFromValue(1);
-        ocultarHuella.setToValue(0);
-        ScaleTransition contraerHuella = new ScaleTransition(Duration.millis(360), huella);
-        contraerHuella.setFromX(1);
-        contraerHuella.setFromY(1);
-        contraerHuella.setToX(0.78);
-        contraerHuella.setToY(0.78);
-        FadeTransition mostrarCheck = new FadeTransition(Duration.millis(360), check);
-        mostrarCheck.setFromValue(0);
-        mostrarCheck.setToValue(1);
-        ScaleTransition expandirCheck = new ScaleTransition(Duration.millis(360), check);
-        expandirCheck.setFromX(0.72);
-        expandirCheck.setFromY(0.72);
-        expandirCheck.setToX(1);
-        expandirCheck.setToY(1);
-        configurarSuavizado(ocultarHuella, contraerHuella, mostrarCheck, expandirCheck);
-        return new ParallelTransition(
-                ocultarHuella, contraerHuella, mostrarCheck, expandirCheck);
+    private Timeline crearDibujoCheck() {
+        return new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(check.strokeDashOffsetProperty(), LONGITUD_CHECK),
+                        new KeyValue(check.scaleXProperty(), 0.86),
+                        new KeyValue(check.scaleYProperty(), 0.86)),
+                new KeyFrame(Duration.millis(720),
+                        new KeyValue(check.strokeDashOffsetProperty(), 0,
+                                Interpolator.EASE_BOTH),
+                        new KeyValue(check.scaleXProperty(), 1, Interpolator.EASE_BOTH),
+                        new KeyValue(check.scaleYProperty(), 1, Interpolator.EASE_BOTH)));
     }
 
     private ParallelTransition crearSalida() {
@@ -158,7 +143,6 @@ public final class NotificacionOperacion extends HBox {
             ciclo.stop();
             ciclo = null;
         }
-        huella.detener();
         setVisible(false);
         setOpacity(0);
         setTranslateY(0);
