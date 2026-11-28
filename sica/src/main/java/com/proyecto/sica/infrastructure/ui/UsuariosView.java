@@ -47,6 +47,7 @@ public final class UsuariosView {
     private final TextArea permisos = new TextArea();
     private final Button crear = new Button("Crear usuario");
     private final Button actualizar = new Button("Guardar cambios");
+    private final Button limpiar = new Button("Limpiar");
     private final Button cambiarEstado = new Button("Cambiar estado");
     private final Label estado = new Label();
     private Consumer<String> onConfirmacion = mensaje -> { };
@@ -64,7 +65,7 @@ public final class UsuariosView {
         VBox formularioCaja = tarjeta("Datos del usuario", formulario);
         HBox detalleId = crearDetalleId();
         formularioCaja.getChildren().add(1, detalleId);
-        HBox acciones = new HBox(9, crear, actualizar, cambiarEstado, estado);
+        HBox acciones = new HBox(9, crear, actualizar, limpiar, cambiarEstado, estado);
         acciones.setAlignment(Pos.CENTER_LEFT);
         formularioCaja.getChildren().add(acciones);
         HBox cuerpo = new HBox(14, tablaCaja, formularioCaja);
@@ -83,6 +84,9 @@ public final class UsuariosView {
 
         crear.getStyleClass().add("boton-principal");
         actualizar.getStyleClass().add("boton-neutro");
+        limpiar.setId("usuario-limpiar");
+        limpiar.getStyleClass().add("boton-neutro");
+        limpiar.setOnAction(evento -> limpiarFormulario());
         cambiarEstado.getStyleClass().add("boton-neutro");
         permisos.getStyleClass().add("permisos-consulta");
         permisos.setEditable(false);
@@ -212,6 +216,23 @@ public final class UsuariosView {
     private void mostrarPermisos(Rol seleccionado) {
         permisos.setText(seleccionado == null ? "" : seleccionado.getPermisos().stream()
                 .map(p -> p.getCodigo()).sorted().collect(Collectors.joining("\n")));
+    }
+
+    /** Prepara una cuenta nueva y conserva los roles y empresas ya cargados. */
+    public void limpiarFormulario() {
+        tabla.getSelectionModel().clearSelection();
+        idUsuario.clear();
+        idUsuarioDetalle.setVisible(false); idUsuarioDetalle.setManaged(false);
+        usuario.clear();
+        nombres.clear();
+        apellidos.clear();
+        correo.clear();
+        password.clear();
+        rol.setValue(null);
+        empresa.setValue(null);
+        permisos.clear();
+        cambiarEstado.setText("Cambiar estado");
+        estado.setText("");
     }
 
     public void mostrarDatos(List<Usuario> usuarios, List<Rol> roles, List<Empresa> empresas) {
