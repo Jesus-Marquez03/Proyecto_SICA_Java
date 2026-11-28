@@ -62,6 +62,8 @@ public final class EmpresaView {
         agregarColumna("Nombre", empresa -> empresa.getNombre(), 220);
         agregarColumna("Telefono", empresa -> valor(empresa.getTelefono()), 130);
         agregarColumna("Correo", empresa -> valor(empresa.getCorreo()), 210);
+        tabla.setId("empresas-tabla");
+        tabla.setMinWidth(620);
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         TablaCopiable.habilitar(tabla);
         tabla.getSelectionModel().selectedItemProperty().addListener(
@@ -84,6 +86,10 @@ public final class EmpresaView {
         actualizarButton.setOnAction(evento -> onActualizar.run());
         limpiarButton.setOnAction(evento -> limpiarFormulario());
         HBox acciones = new HBox(10, crearButton, actualizarButton, limpiarButton);
+        acciones.setId("empresas-acciones");
+        crearButton.setMinWidth(Region.USE_PREF_SIZE);
+        actualizarButton.setMinWidth(Region.USE_PREF_SIZE);
+        limpiarButton.setMinWidth(Region.USE_PREF_SIZE);
         Label tituloFormulario = new Label("Datos de la empresa");
         tituloFormulario.getStyleClass().add("titulo-formulario-interno");
         configurarDetalleId(idEmpresaDetalle, "ID de empresa", idEmpresaField);
@@ -92,9 +98,11 @@ public final class EmpresaView {
         HBox encabezadoFormulario = new HBox(10, tituloFormulario, espacioTitulo, idEmpresaDetalle);
         encabezadoFormulario.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         VBox tarjeta = new VBox(17, encabezadoFormulario, formulario, acciones);
+        tarjeta.setId("empresas-tarjeta-formulario");
         tarjeta.getStyleClass().add("tarjeta-formulario");
-        tarjeta.setPrefWidth(360);
-        tarjeta.setMinWidth(320);
+        tarjeta.setPrefWidth(410);
+        tarjeta.setMinWidth(390);
+        tarjeta.setMaxWidth(430);
 
         root.setTop(cabecera);
         root.setCenter(tabla);
