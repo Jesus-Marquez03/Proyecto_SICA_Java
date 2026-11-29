@@ -19,6 +19,8 @@ import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 
 /**
@@ -32,6 +34,9 @@ public final class BotonAccionAnimado {
     private static final Duration PERMANENCIA = Duration.millis(1250);
     private static final Duration RESTAURACION = Duration.millis(220);
     private static final double LONGITUD_CHECK = 23;
+    private static final double ESCALA_CHECK = 0.60;
+    private static final double TAMANO_CAJA_CHECK = 12;
+    private static final double SEPARACION_CONFIRMACION = 5;
 
     private final Button boton;
     private final String mensajeExito;
@@ -40,6 +45,9 @@ public final class BotonAccionAnimado {
     private final SVGPath check = new SVGPath();
     private final SVGPath checkFinal = new SVGPath();
     private final Label mensaje = new Label();
+    private final Label mensajeSinCheck = new Label();
+    private final StackPane cajaCheck;
+    private final StackPane cajaCheckFinal;
     private final HBox confirmacion;
 
     private Animation ciclo;
@@ -73,20 +81,24 @@ public final class BotonAccionAnimado {
 
         check.setContent("M4 12L9 17L20 6");
         check.setFill(null);
-        check.setStrokeWidth(2.5);
+        check.setStrokeWidth(2.8);
         check.setStrokeLineCap(StrokeLineCap.ROUND);
         check.getStyleClass().add("boton-accion-check");
         check.getStrokeDashArray().setAll(LONGITUD_CHECK, LONGITUD_CHECK);
+        cajaCheck = crearCajaCheck(check);
 
         checkFinal.setContent(check.getContent());
         checkFinal.setFill(null);
         checkFinal.setStrokeWidth(check.getStrokeWidth());
         checkFinal.setStrokeLineCap(StrokeLineCap.ROUND);
         checkFinal.getStyleClass().add("boton-accion-check");
+        cajaCheckFinal = crearCajaCheck(checkFinal);
 
         mensaje.setText(mensajeExito);
         mensaje.getStyleClass().add("boton-accion-mensaje");
-        confirmacion = new HBox(7, checkFinal, mensaje);
+        mensajeSinCheck.setText(mensajeExito);
+        mensajeSinCheck.getStyleClass().add("boton-accion-mensaje");
+        confirmacion = new HBox(SEPARACION_CONFIRMACION, cajaCheckFinal, mensaje);
         confirmacion.setAlignment(Pos.CENTER);
 
         contenedor = new StackPane(boton);
@@ -163,6 +175,9 @@ public final class BotonAccionAnimado {
         mouseTransparenteAntes = boton.isMouseTransparent();
         textoNormal = boton.getText();
         graficoNormal = boton.getGraphic();
+        Font fuenteNormal = boton.getFont();
+        mensaje.setFont(fuenteNormal);
+        mensajeSinCheck.setFont(fuenteNormal);
 
         double anchoReservado = Math.max(contenedor.getWidth(), anchoNormal);
         contenedor.setMinSize(anchoReservado, altoNormal);
@@ -192,7 +207,8 @@ public final class BotonAccionAnimado {
         }
         check.setStrokeDashOffset(LONGITUD_CHECK);
         mensaje.setOpacity(0);
-        boton.setGraphic(check);
+        mensajeSinCheck.setOpacity(0);
+        boton.setGraphic(cajaCheck);
 
         Timeline dibujo = new Timeline(
                 new KeyFrame(Duration.ZERO,
@@ -202,10 +218,12 @@ public final class BotonAccionAnimado {
                                 Interpolator.EASE_BOTH)));
 
         double anchoFinal = calcularAnchoFinal();
+        Node contenidoFinal = contenidoConfirmacion(anchoFinal);
         Timeline expansion = animarAncho(altoNormal, anchoFinal, EXPANSION);
         expansion.setOnFinished(evento -> {
-            boton.setGraphic(confirmacion);
+            boton.setGraphic(contenidoFinal);
             mensaje.setOpacity(1);
+            mensajeSinCheck.setOpacity(1);
         });
 
         PauseTransition pausa = new PauseTransition(PERMANENCIA);
@@ -217,8 +235,31 @@ public final class BotonAccionAnimado {
 
     private double calcularAnchoFinal() {
         // La expansion recupera exactamente el ancho reservado originalmente.
-        // El mensaje usa una tipografia compacta para no invadir botones vecinos.
+        // El contenedor exterior evita que se muevan los botones vecinos.
         return anchoNormal;
+    }
+
+    private Node contenidoConfirmacion(double anchoDisponible) {
+        double anchoConCheck = medirMensaje() + TAMANO_CAJA_CHECK
+                + SEPARACION_CONFIRMACION;
+        return anchoConCheck <= anchoDisponible ? confirmacion : mensajeSinCheck;
+    }
+
+    private double medirMensaje() {
+        Text medicion = new Text(mensajeExito);
+        medicion.setFont(mensaje.getFont());
+        return medicion.getLayoutBounds().getWidth();
+    }
+
+    private StackPane crearCajaCheck(SVGPath figura) {
+        figura.setScaleX(ESCALA_CHECK);
+        figura.setScaleY(ESCALA_CHECK);
+        StackPane caja = new StackPane(figura);
+        caja.setAlignment(Pos.CENTER);
+        caja.setMinSize(TAMANO_CAJA_CHECK, TAMANO_CAJA_CHECK);
+        caja.setPrefSize(TAMANO_CAJA_CHECK, TAMANO_CAJA_CHECK);
+        caja.setMaxSize(TAMANO_CAJA_CHECK, TAMANO_CAJA_CHECK);
+        return caja;
     }
 
     private Timeline animarAncho(double desde, double hasta, Duration duracion) {
