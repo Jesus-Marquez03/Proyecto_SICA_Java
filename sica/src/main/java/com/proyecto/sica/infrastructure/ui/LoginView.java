@@ -63,6 +63,7 @@ public final class LoginView {
     private RolVisual rolSeleccionado;
     private EstadoVista estado = EstadoVista.ROLES;
     private boolean enTransicion;
+    private boolean procesandoAcceso;
 
     public LoginView(AutenticadorLogin alIniciarSesion) {
         this.alIniciarSesion = alIniciarSesion;
@@ -318,7 +319,8 @@ public final class LoginView {
     }
 
     private void autenticar() {
-        if (rolSeleccionado == null || enTransicion) return;
+        if (rolSeleccionado == null || enTransicion || procesandoAcceso) return;
+        setProcesandoAcceso(true);
         ocultarError();
         char[] password = passwordField.getText().toCharArray();
         try {
@@ -424,6 +426,7 @@ public final class LoginView {
     }
 
     public void mostrarError(String mensaje) {
+        setProcesandoAcceso(false);
         mensajeError.setText(mensaje);
         mensajeError.setManaged(true);
         mensajeError.setVisible(true);
@@ -434,11 +437,21 @@ public final class LoginView {
         mensajeError.setVisible(false);
     }
 
+    /** Impide reenvios mientras se autentica o se presenta el acceso exitoso. */
+    public void setProcesandoAcceso(boolean procesando) {
+        procesandoAcceso = procesando;
+        iniciarButton.setDisable(procesando);
+        volverButton.setDisable(procesando);
+        correoField.setDisable(procesando);
+        passwordField.setDisable(procesando);
+    }
+
     /** Detiene animaciones y borra credenciales al abandonar el login. */
     public void detener() {
         detenerTransicion();
         passwordField.clear();
         correoField.clear();
+        setProcesandoAcceso(false);
         enTransicion = false;
         root.setDisable(false);
     }
@@ -454,6 +467,7 @@ public final class LoginView {
     List<RolVisual> getRolesPresentados() { return ROLES; }
     boolean isFormularioVisible() { return estado == EstadoVista.CREDENCIALES; }
     boolean isEnTransicion() { return enTransicion; }
+    boolean isProcesandoAcceso() { return procesandoAcceso; }
     Integer getRolSeleccionadoId() { return rolSeleccionado == null ? null : rolSeleccionado.id(); }
     TextField getCorreoField() { return correoField; }
     PasswordField getPasswordField() { return passwordField; }
