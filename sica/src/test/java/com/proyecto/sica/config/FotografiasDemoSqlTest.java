@@ -1,5 +1,6 @@
 package com.proyecto.sica.config;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,7 +14,20 @@ class FotografiasDemoSqlTest {
     private static final List<String> URLS = List.of(
             "https://randomuser.me/api/portraits/women/2.jpg",
             "https://randomuser.me/api/portraits/men/2.jpg",
-            "https://randomuser.me/api/portraits/women/3.jpg");
+            "https://randomuser.me/api/portraits/women/3.jpg",
+            "https://randomuser.me/api/portraits/women/4.jpg",
+            "https://randomuser.me/api/portraits/men/3.jpg",
+            "https://randomuser.me/api/portraits/women/5.jpg",
+            "https://randomuser.me/api/portraits/men/4.jpg",
+            "https://randomuser.me/api/portraits/women/6.jpg",
+            "https://randomuser.me/api/portraits/men/5.jpg",
+            "https://randomuser.me/api/portraits/women/7.jpg",
+            "https://randomuser.me/api/portraits/men/6.jpg",
+            "https://randomuser.me/api/portraits/women/10.jpg");
+    private static final List<String> DOCUMENTOS = List.of(
+            "10000001", "10000002", "20000001",
+            "11000001", "11000002", "21000001", "21000002",
+            "11000003", "11000004", "21000003", "21000004", "11000005");
     private static final List<String> RESERVADAS = List.of(
             "women/8.jpg", "women/12.jpg", "women/21.jpg", "women/24.jpg",
             "women/35.jpg", "women/38.jpg", "women/44.jpg", "women/52.jpg",
@@ -22,23 +36,27 @@ class FotografiasDemoSqlTest {
             "men/53.jpg", "men/61.jpg", "men/69.jpg", "men/75.jpg");
 
     @Test
-    void datosInicialesYMigracionContienenLasTresAsignaciones() throws Exception {
+    void datosInicialesYMigracionContienenLasDocePersonas() throws Exception {
         String datos = leer("data.sql");
-        String migracion = leer("migrations/007_fotografias_personas_demo.sql");
+        String migracion = leer("migrations/008_ampliacion_personas_demo.sql");
         for (String url : URLS) {
             assertTrue(datos.contains(url));
             assertTrue(migracion.contains(url));
         }
+        for (String documento : DOCUMENTOS) {
+            assertTrue(datos.contains("'" + documento + "'"));
+            assertTrue(migracion.contains("'" + documento + "'"));
+        }
         assertTrue(migracion.contains("foto_url IS NULL OR TRIM(foto_url) = ''"));
-        assertTrue(migracion.contains("10000001"));
-        assertTrue(migracion.contains("10000002"));
-        assertTrue(migracion.contains("20000001"));
+        assertTrue(migracion.contains("WHERE NOT EXISTS"));
+        assertEquals(12, URLS.stream().distinct().count());
     }
 
     @Test
     void noUsaNingunaDireccionReservada() throws Exception {
         String contenido = leer("data.sql") + leer(
-                "migrations/007_fotografias_personas_demo.sql");
+                "migrations/007_fotografias_personas_demo.sql")
+                + leer("migrations/008_ampliacion_personas_demo.sql");
         for (String reservada : RESERVADAS) {
             assertFalse(contenido.contains("/portraits/" + reservada), reservada);
         }
