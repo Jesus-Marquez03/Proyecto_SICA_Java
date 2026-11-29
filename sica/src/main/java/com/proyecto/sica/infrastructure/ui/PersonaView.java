@@ -11,19 +11,31 @@ import com.proyecto.sica.infrastructure.ui.components.TablaCopiable;
 import com.proyecto.sica.infrastructure.ui.components.TipoIcono;
 import java.util.List;
 import java.util.function.Consumer;
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.ParallelTransition;
+import javafx.animation.ScaleTransition;
+import javafx.animation.Timeline;
+import javafx.animation.TranslateTransition;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -31,6 +43,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 
 /** Vista JavaFX para registrar, buscar y editar personas. */
 public final class PersonaView {
@@ -53,9 +67,16 @@ public final class PersonaView {
     private final Button verFotoButton = new Button("Ver foto");
     private final Button editarFotoButton = new Button("Editar foto");
     private final Button cancelarEdicionFotoButton = new Button("Cancelar");
+    private final VBox contenidoTarjeta = new VBox(16);
+    private final StackPane fotoOverlay = new StackPane();
+    private final Region fotoOverlayFondo = new Region();
     private final StackPane fotoPreviewPanel = new StackPane();
     private final ImageView fotoPreview = new ImageView();
     private final Label fotoMensaje = new Label();
+    private final ProgressIndicator fotoCargaIndicador = new ProgressIndicator();
+    private final VBox fotoEstado = new VBox(10, fotoCargaIndicador, fotoMensaje);
+    private final GaussianBlur desenfoqueFormulario = new GaussianBlur(0);
+    private Animation animacionFoto;
     private Image fotoEnCarga;
     private final TextField idPersonaField = identificadorLectura("persona-id-interno");
     private final HBox idPersonaDetalle = new HBox(7);
@@ -136,9 +157,12 @@ public final class PersonaView {
         HBox acciones = new HBox(10, animarCrear.getContenedor(),
                 animarActualizar.getContenedor(), animarLimpiar.getContenedor());
         acciones.setId("personas-acciones");
-        VBox contenidoTarjeta = new VBox(16, encabezadoFormulario, formulario,
+        contenidoTarjeta.getChildren().addAll(encabezadoFormulario, formulario,
                 estadoLabel, acciones);
-        StackPane tarjeta = new StackPane(contenidoTarjeta, fotoPreviewPanel);
+        contenidoTarjeta.setId("personas-formulario-contenido");
+        contenidoTarjeta.setEffect(desenfoqueFormulario);
+        configurarOverlayFotografia();
+        StackPane tarjeta = new StackPane(contenidoTarjeta, fotoOverlay);
         tarjeta.setId("personas-tarjeta-formulario");
         tarjeta.getStyleClass().add("tarjeta-formulario");
         tarjeta.setPrefWidth(440);
@@ -181,24 +205,43 @@ public final class PersonaView {
         formulario.addRow(fila, fotoControlLabel, fotoControlCaja);
         GridPane.setHgrow(fotoControlCaja, Priority.ALWAYS);
 
-        fotoPreview.setFitWidth(320);
-        fotoPreview.setFitHeight(190);
+        fotoPreview.setFitWidth(252);
+        fotoPreview.setFitHeight(252);
         fotoPreview.setPreserveRatio(true);
         fotoPreview.setSmooth(true);
+        Rectangle recorteFoto = new Rectangle(252, 252);
+        recorteFoto.setArcWidth(22);
+        recorteFoto.setArcHeight(22);
+        fotoPreview.setClip(recorteFoto);
         fotoMensaje.getStyleClass().add("foto-preview-mensaje");
+        fotoMensaje.setWrapText(true);
+        fotoMensaje.setMaxWidth(210);
+        fotoCargaIndicador.setMaxSize(28, 28);
+        fotoEstado.setAlignment(Pos.CENTER);
         Button cerrarFotoButton = new Button("×");
         cerrarFotoButton.setId("persona-cerrar-foto");
         cerrarFotoButton.setAccessibleText("Cerrar fotografia");
         cerrarFotoButton.getStyleClass().add("foto-preview-cerrar");
-        cerrarFotoButton.setOnAction(evento -> cerrarFoto());
-        fotoPreviewPanel.getChildren().addAll(fotoPreview, fotoMensaje, cerrarFotoButton);
+        cerrarFotoButton.setOnAction(evento -> cerrarFotoAnimado());
+        fotoPreviewPanel.getChildren().addAll(fotoPreview, fotoEstado, cerrarFotoButton);
         fotoPreviewPanel.setId("persona-foto-preview");
-        StackPane.setAlignment(cerrarFotoButton, javafx.geometry.Pos.TOP_RIGHT);
+        StackPane.setAlignment(cerrarFotoButton, Pos.TOP_RIGHT);
         fotoPreviewPanel.getStyleClass().add("foto-preview-persona");
-        fotoPreviewPanel.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        fotoPreviewPanel.setVisible(false);
-        fotoPreviewPanel.setManaged(false);
+        fotoPreviewPanel.setMinSize(238, 238);
+        fotoPreviewPanel.setPrefSize(278, 278);
+        fotoPreviewPanel.setMaxSize(286, 286);
         mostrarModoCreacionFoto();
+    }
+
+    private void configurarOverlayFotografia() {
+        fotoOverlay.setId("persona-foto-overlay");
+        fotoOverlay.getStyleClass().add("foto-preview-capa");
+        fotoOverlayFondo.getStyleClass().add("foto-preview-capa-fondo");
+        fotoOverlay.setAlignment(Pos.CENTER);
+        fotoOverlay.getChildren().addAll(fotoOverlayFondo, fotoPreviewPanel);
+        fotoOverlay.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        fotoOverlay.setVisible(false);
+        fotoOverlay.setManaged(false);
     }
 
     private void agregarCampo(GridPane formulario, int fila, String texto,
@@ -289,53 +332,135 @@ public final class PersonaView {
         Persona persona = getSeleccionada();
         if (persona == null || persona.getFotoUrl() == null
                 || persona.getFotoUrl().isBlank()) {
-            mostrarEstadoFoto("Sin fotografia disponible");
+            mostrarEstadoFoto("Sin fotografia disponible", false);
             return;
         }
         fotoPreview.setImage(null);
-        mostrarEstadoFoto("Cargando fotografia...");
+        mostrarEstadoFoto("Cargando fotografia...", true);
         try {
-            Image imagen = new Image(persona.getFotoUrl().trim(), 320, 190,
+            Image imagen = new Image(persona.getFotoUrl().trim(), 500, 500,
                     true, true, true);
             fotoEnCarga = imagen;
             imagen.errorProperty().addListener((observable, anterior, error) -> {
                 if (imagen == fotoEnCarga && error) {
-                    mostrarEstadoFoto("No fue posible cargar la fotografia");
+                    mostrarEstadoFoto("No fue posible cargar la fotografia", false);
                 }
             });
             imagen.progressProperty().addListener((observable, anterior, progreso) -> {
                 if (imagen == fotoEnCarga && progreso.doubleValue() >= 1 && !imagen.isError()) {
                     fotoPreview.setImage(imagen);
-                    fotoMensaje.setVisible(false);
-                    fotoMensaje.setManaged(false);
+                    fotoEstado.setVisible(false);
+                    fotoEstado.setManaged(false);
                 }
             });
             if (imagen.getProgress() >= 1 && !imagen.isError()) {
                 fotoPreview.setImage(imagen);
-                fotoMensaje.setVisible(false);
-                fotoMensaje.setManaged(false);
+                fotoEstado.setVisible(false);
+                fotoEstado.setManaged(false);
             }
         } catch (IllegalArgumentException error) {
-            mostrarEstadoFoto("No fue posible cargar la fotografia");
+            mostrarEstadoFoto("No fue posible cargar la fotografia", false);
         }
     }
 
-    private void mostrarEstadoFoto(String mensaje) {
-        fotoEnCarga = null;
+    private void mostrarEstadoFoto(String mensaje, boolean cargando) {
+        if (!cargando) fotoEnCarga = null;
         fotoPreview.setImage(null);
         fotoMensaje.setText(mensaje);
-        fotoMensaje.setVisible(true);
-        fotoMensaje.setManaged(true);
-        fotoPreviewPanel.setVisible(true);
-        fotoPreviewPanel.setManaged(true);
+        fotoCargaIndicador.setVisible(cargando);
+        fotoCargaIndicador.setManaged(cargando);
+        fotoEstado.setVisible(true);
+        fotoEstado.setManaged(true);
+        if (!fotoOverlay.isVisible()) mostrarFotoAnimado();
+    }
+
+    private void mostrarFotoAnimado() {
+        detenerAnimacionFoto();
+        fotoOverlay.setVisible(true);
+        fotoOverlay.setManaged(true);
+        fotoOverlayFondo.setOpacity(0);
+        fotoPreviewPanel.setOpacity(0);
+        fotoPreviewPanel.setScaleX(0.94);
+        fotoPreviewPanel.setScaleY(0.94);
+        fotoPreviewPanel.setTranslateY(10);
+        desenfoqueFormulario.setRadius(0);
+
+        FadeTransition fondo = new FadeTransition(Duration.millis(300), fotoOverlayFondo);
+        fondo.setFromValue(0); fondo.setToValue(1);
+        FadeTransition tarjeta = new FadeTransition(Duration.millis(300), fotoPreviewPanel);
+        tarjeta.setFromValue(0); tarjeta.setToValue(1);
+        ScaleTransition escala = new ScaleTransition(Duration.millis(300), fotoPreviewPanel);
+        escala.setFromX(0.94); escala.setFromY(0.94);
+        escala.setToX(1); escala.setToY(1);
+        TranslateTransition desplazamiento = new TranslateTransition(
+                Duration.millis(300), fotoPreviewPanel);
+        desplazamiento.setFromY(10); desplazamiento.setToY(0);
+        Timeline desenfoque = new Timeline(new KeyFrame(Duration.millis(300),
+                new KeyValue(desenfoqueFormulario.radiusProperty(), 7,
+                        Interpolator.EASE_BOTH)));
+        ParallelTransition entrada = new ParallelTransition(
+                fondo, tarjeta, escala, desplazamiento, desenfoque);
+        entrada.setInterpolator(Interpolator.EASE_BOTH);
+        entrada.setOnFinished(evento -> animacionFoto = null);
+        animacionFoto = entrada;
+        entrada.play();
+    }
+
+    private void cerrarFotoAnimado() {
+        fotoEnCarga = null;
+        if (!fotoOverlay.isVisible()) return;
+        detenerAnimacionFoto();
+        FadeTransition fondo = new FadeTransition(Duration.millis(240), fotoOverlayFondo);
+        fondo.setToValue(0);
+        FadeTransition tarjeta = new FadeTransition(Duration.millis(240), fotoPreviewPanel);
+        tarjeta.setToValue(0);
+        ScaleTransition escala = new ScaleTransition(Duration.millis(240), fotoPreviewPanel);
+        escala.setToX(0.96); escala.setToY(0.96);
+        TranslateTransition desplazamiento = new TranslateTransition(
+                Duration.millis(240), fotoPreviewPanel);
+        desplazamiento.setToY(8);
+        Timeline enfoque = new Timeline(new KeyFrame(Duration.millis(240),
+                new KeyValue(desenfoqueFormulario.radiusProperty(), 0,
+                        Interpolator.EASE_BOTH)));
+        ParallelTransition salida = new ParallelTransition(
+                fondo, tarjeta, escala, desplazamiento, enfoque);
+        salida.setInterpolator(Interpolator.EASE_BOTH);
+        salida.setOnFinished(evento -> {
+            restaurarFotoCerrada();
+            animacionFoto = null;
+        });
+        animacionFoto = salida;
+        salida.play();
     }
 
     private void cerrarFoto() {
+        detenerAnimacionFoto();
         fotoEnCarga = null;
+        restaurarFotoCerrada();
+    }
+
+    private void detenerAnimacionFoto() {
+        if (animacionFoto != null) {
+            animacionFoto.stop();
+            animacionFoto = null;
+        }
+    }
+
+    private void restaurarFotoCerrada() {
         fotoPreview.setImage(null);
         fotoMensaje.setText("");
-        fotoPreviewPanel.setVisible(false);
-        fotoPreviewPanel.setManaged(false);
+        fotoEstado.setVisible(false);
+        fotoEstado.setManaged(false);
+        fotoCargaIndicador.setVisible(false);
+        fotoCargaIndicador.setManaged(false);
+        fotoPreviewPanel.setOpacity(1);
+        fotoPreviewPanel.setScaleX(1);
+        fotoPreviewPanel.setScaleY(1);
+        fotoPreviewPanel.setTranslateY(0);
+        fotoOverlayFondo.setOpacity(1);
+        fotoOverlay.setVisible(false);
+        fotoOverlay.setManaged(false);
+        desenfoqueFormulario.setRadius(0);
     }
 
     /** Prepara el formulario para registrar una persona sin alterar la lista cargada. */
