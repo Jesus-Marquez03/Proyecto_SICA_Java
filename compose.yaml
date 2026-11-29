@@ -22,6 +22,7 @@ services:
       - ./database/migrations/006_reportes.sql:/docker-entrypoint-initdb.d/07-reportes.sql:ro
       - ./database/migrations/007_fotografias_personas_demo.sql:/docker-entrypoint-initdb.d/08-fotografias-personas.sql:ro
       - ./database/migrations/008_ampliacion_personas_demo.sql:/docker-entrypoint-initdb.d/09-ampliacion-personas.sql:ro
+      - ./database/migrations/009_fotografias_profesionales.sql:/docker-entrypoint-initdb.d/10-fotografias-profesionales.sql:ro
     healthcheck:
       test:
         - CMD-SHELL

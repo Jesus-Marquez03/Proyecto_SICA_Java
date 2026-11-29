@@ -82,4 +82,18 @@ class ServicioAutenticacionTest {
         assertEquals("nadie@sica.example",
                 auditoria.getEventos().get(0).getIdentificadorIntentado());
     }
+
+    @Test
+    void cerrarSesionLaInvalidaYRegistraUnSoloLogout() {
+        usuarios.agregar(usuario(1, rolSinPermisos(),
+                "persona@sica.example", hashValido, true));
+        servicio.iniciarSesion("persona@sica.example", "ClaveSegura2026!".toCharArray());
+
+        servicio.cerrarSesion();
+        servicio.cerrarSesion();
+
+        assertFalse(sesion.estaIniciada());
+        assertEquals(1, auditoria.getEventos().stream()
+                .filter(evento -> "LOGOUT".equals(evento.getAccion())).count());
+    }
 }

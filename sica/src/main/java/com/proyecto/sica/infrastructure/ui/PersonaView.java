@@ -4,6 +4,7 @@ import com.proyecto.sica.application.usecase.SolicitudPersona;
 import com.proyecto.sica.domain.entity.Empresa;
 import com.proyecto.sica.domain.entity.Persona;
 import com.proyecto.sica.domain.entity.TipoPersona;
+import com.proyecto.sica.infrastructure.ui.components.RecursoFotografiaPersona;
 import com.proyecto.sica.infrastructure.ui.components.EncabezadoModulo;
 import com.proyecto.sica.infrastructure.ui.components.BotonAccionAnimado;
 import com.proyecto.sica.infrastructure.ui.components.ComboBoxLegible;
@@ -338,7 +339,8 @@ public final class PersonaView {
         fotoPreview.setImage(null);
         mostrarEstadoFoto("Cargando fotografia...", true);
         try {
-            Image imagen = new Image(persona.getFotoUrl().trim(), 500, 500,
+            String origen = RecursoFotografiaPersona.resolver(persona.getFotoUrl());
+            Image imagen = new Image(origen, 500, 500,
                     true, true, true);
             fotoEnCarga = imagen;
             imagen.errorProperty().addListener((observable, anterior, error) -> {

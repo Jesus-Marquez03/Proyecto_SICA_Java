@@ -52,8 +52,14 @@ public final class SicaApplication extends Application {
 
     private void mostrarLogin() {
         detenerVistasActivas();
+        mostrarContenido(prepararLogin(), 1100, 720);
+    }
+
+    /** Prepara los cuatro carnets sin reemplazar la escena ni detener la transicion activa. */
+    private Parent prepararLogin() {
+        if (loginView != null) loginView.detener();
         loginView = new LoginView(this::autenticar);
-        mostrarContenido(loginView.getRoot(), 1100, 720);
+        return loginView.getRoot();
     }
 
     private void autenticar(int rolSeleccionadoId, String correo, char[] password) {
@@ -83,13 +89,26 @@ public final class SicaApplication extends Application {
         contenedorPrincipal.getChildren().add(transicionAcceso);
         transicionAcceso.reproducir(
                 () -> contenedorPrincipal.getChildren().set(0, prepararDashboard(usuario)),
-                () -> {
-                    contenedorPrincipal.getChildren().remove(transicionAcceso);
-                    transicionAcceso.detener();
-                    transicionAcceso = null;
-                    accesoEnCurso = false;
-                },
+                this::finalizarTransicion,
                 error -> recuperarLoginTrasErrorDePresentacion());
+    }
+
+    private void iniciarTransicionSalida() {
+        transicionAcceso = new TransicionAccesoSica();
+        contenedorPrincipal.getChildren().add(transicionAcceso);
+        transicionAcceso.reproducir(
+                () -> contenedorPrincipal.getChildren().set(0, prepararLogin()),
+                this::finalizarTransicion,
+                error -> recuperarLoginTrasErrorDeSalida());
+    }
+
+    private void finalizarTransicion() {
+        if (transicionAcceso != null) {
+            contenedorPrincipal.getChildren().remove(transicionAcceso);
+            transicionAcceso.detener();
+            transicionAcceso = null;
+        }
+        accesoEnCurso = false;
     }
 
     private void recuperarLoginTrasErrorDePresentacion() {
@@ -97,6 +116,12 @@ public final class SicaApplication extends Application {
         accesoEnCurso = false;
         mostrarLogin();
         loginView.mostrarError("No fue posible preparar el panel principal. Intenta nuevamente.");
+    }
+
+    private void recuperarLoginTrasErrorDeSalida() {
+        finalizarTransicion();
+        mostrarLogin();
+        loginView.mostrarError("La sesion fue cerrada. No fue posible completar la transicion visual.");
     }
 
     private Parent prepararDashboard(Usuario usuario) {
@@ -243,9 +268,16 @@ public final class SicaApplication extends Application {
     }
 
     private void cerrarSesion() {
+        if (accesoEnCurso) return;
         detenerVistasActivas();
-        autenticacion.cerrarSesion();
-        mostrarLogin();
+        accesoEnCurso = true;
+        try {
+            // La sesion se invalida antes de iniciar cualquier efecto exclusivamente visual.
+            autenticacion.cerrarSesion();
+        } catch (RuntimeException errorAuditoria) {
+            // ServicioAutenticacion garantiza la invalidacion en su bloque finally.
+        }
+        iniciarTransicionSalida();
     }
 
     /**

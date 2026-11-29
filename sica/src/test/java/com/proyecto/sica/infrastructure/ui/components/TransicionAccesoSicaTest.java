@@ -103,6 +103,30 @@ class TransicionAccesoSicaTest {
     }
 
     @Test
+    void unaNuevaEjecucionSustituyeLaAnteriorSinDuplicarCallbacks() throws Exception {
+        CountDownLatch finalizada = new CountDownLatch(1);
+        List<String> eventos = new ArrayList<>();
+        ejecutarEnFx(() -> {
+            TransicionAccesoSica transicion = new TransicionAccesoSica(0.02);
+            StackPane root = new StackPane(transicion);
+            new Scene(root, 1366, 768);
+            root.applyCss();
+            root.resize(1366, 768);
+            root.layout();
+            transicion.reproducir(() -> eventos.add("primera-cubierta"),
+                    () -> eventos.add("primera-finalizada"), error -> { });
+            transicion.reproducir(() -> eventos.add("segunda-cubierta"), () -> {
+                eventos.add("segunda-finalizada");
+                finalizada.countDown();
+            }, error -> finalizada.countDown());
+            return null;
+        });
+
+        assertTrue(finalizada.await(2, TimeUnit.SECONDS));
+        assertEquals(List.of("segunda-cubierta", "segunda-finalizada"), eventos);
+    }
+
+    @Test
     void generaEvidenciaVisualOpcional() throws Exception {
         if (!Boolean.getBoolean("sica.capturarTransicion")) return;
         CountDownLatch capturas = new CountDownLatch(8);
