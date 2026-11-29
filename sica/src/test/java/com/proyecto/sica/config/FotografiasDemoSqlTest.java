@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /** Verifica que las fotos demo sean reproducibles, seguras e idempotentes. */
@@ -60,6 +62,21 @@ class FotografiasDemoSqlTest {
         for (String reservada : RESERVADAS) {
             assertFalse(contenido.contains("/portraits/" + reservada), reservada);
         }
+    }
+
+    @Test
+    void cadaPersonaPrecargadaEnDataSqlTieneFotografiaHttps() throws Exception {
+        String datos = leer("data.sql");
+        Matcher inserciones = Pattern.compile(
+                "(?s)INSERT INTO personas \\(.*?;").matcher(datos);
+        int cantidad = 0;
+        while (inserciones.find()) {
+            cantidad++;
+            String insercion = inserciones.group();
+            assertTrue(insercion.contains("foto_url"));
+            assertTrue(insercion.contains("https://"));
+        }
+        assertEquals(12, cantidad);
     }
 
     private String leer(String archivo) throws Exception {

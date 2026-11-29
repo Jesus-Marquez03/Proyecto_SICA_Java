@@ -21,12 +21,21 @@ import javafx.scene.image.ImageView;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Verificacion manual de que JavaFX puede decodificar las fotos remotas demo. */
+/** Verifica que JavaFX pueda decodificar las fotos remotas demo. */
 class FotografiaRemotaJavaFxIT {
-    private static final List<String> URLS_ORIGINALES = List.of(
+    private static final List<String> URLS_DEMO = List.of(
             "https://randomuser.me/api/portraits/women/2.jpg",
             "https://randomuser.me/api/portraits/men/2.jpg",
-            "https://randomuser.me/api/portraits/women/3.jpg");
+            "https://randomuser.me/api/portraits/women/3.jpg",
+            "https://randomuser.me/api/portraits/women/4.jpg",
+            "https://randomuser.me/api/portraits/men/3.jpg",
+            "https://randomuser.me/api/portraits/women/5.jpg",
+            "https://randomuser.me/api/portraits/men/4.jpg",
+            "https://randomuser.me/api/portraits/women/6.jpg",
+            "https://randomuser.me/api/portraits/men/5.jpg",
+            "https://randomuser.me/api/portraits/women/7.jpg",
+            "https://randomuser.me/api/portraits/men/6.jpg",
+            "https://randomuser.me/api/portraits/women/10.jpg");
 
     @BeforeAll
     static void iniciarJavaFx() throws InterruptedException {
@@ -43,8 +52,8 @@ class FotografiaRemotaJavaFxIT {
     }
 
     @Test
-    void cargaYDecodificaLasTresFotosOriginales() throws Exception {
-        for (String url : URLS_ORIGINALES) {
+    void cargaYDecodificaLasDoceFotosDemo() throws Exception {
+        for (String url : URLS_DEMO) {
             Image imagen = new Image(url, 320, 190, true, true, true);
             CountDownLatch finalizada = new CountDownLatch(1);
             imagen.progressProperty().addListener((observable, anterior, progreso) -> {
@@ -64,33 +73,36 @@ class FotografiaRemotaJavaFxIT {
     }
 
     @Test
-    void verFotoCargaCarlaDentroDePersonaView() throws Exception {
-        ImageView vistaPrevia = ejecutarEnFx(() -> {
-            PersonaView vista = new PersonaView();
-            Parent root = vista.getRoot();
-            Scene escena = new Scene(root, 1600, 900);
-            escena.getStylesheets().add(getClass().getResource(
-                    "/styles/sica.css").toExternalForm());
-            Persona carla = new Persona(3L, null,
-                    new EstadoAcceso(5, "ACTIVO", "Activo", null),
-                    "CE", "20000001", "Carla", "Invitada Demo", null, null,
-                    TipoPersona.VISITANTE, true, URLS_ORIGINALES.get(2));
-            vista.mostrarPersonas(List.of(carla));
-            vista.seleccionar(carla);
-            root.applyCss();
-            root.layout();
-            ((Button) root.lookup("#persona-ver-foto")).fire();
-            return (ImageView) root.lookup("#persona-foto-preview .image-view");
-        });
+    void verFotoCargaLasDocePersonasDentroDePersonaView() throws Exception {
+        for (int indice = 0; indice < URLS_DEMO.size(); indice++) {
+            int posicion = indice;
+            ImageView vistaPrevia = ejecutarEnFx(() -> {
+                PersonaView vista = new PersonaView();
+                Parent root = vista.getRoot();
+                Scene escena = new Scene(root, 1600, 900);
+                escena.getStylesheets().add(getClass().getResource(
+                        "/styles/sica.css").toExternalForm());
+                Persona persona = new Persona((long) posicion + 1, null,
+                        new EstadoAcceso(5, "ACTIVO", "Activo", null),
+                        "CC", "DEMO-" + posicion, "Persona", "Demo", null, null,
+                        TipoPersona.VISITANTE, true, URLS_DEMO.get(posicion));
+                vista.mostrarPersonas(List.of(persona));
+                vista.seleccionar(persona);
+                root.applyCss();
+                root.layout();
+                ((Button) root.lookup("#persona-ver-foto")).fire();
+                return (ImageView) root.lookup("#persona-foto-preview .image-view");
+            });
 
-        assertNotNull(vistaPrevia);
-        CountDownLatch mostrada = new CountDownLatch(1);
-        vistaPrevia.imageProperty().addListener((observable, anterior, imagen) -> {
-            if (imagen != null) mostrada.countDown();
-        });
-        if (vistaPrevia.getImage() != null) mostrada.countDown();
-        assertTrue(mostrada.await(15, TimeUnit.SECONDS));
-        assertTrue(vistaPrevia.getImage().getWidth() > 0);
+            assertNotNull(vistaPrevia);
+            CountDownLatch mostrada = new CountDownLatch(1);
+            vistaPrevia.imageProperty().addListener((observable, anterior, imagen) -> {
+                if (imagen != null) mostrada.countDown();
+            });
+            if (vistaPrevia.getImage() != null) mostrada.countDown();
+            assertTrue(mostrada.await(15, TimeUnit.SECONDS), URLS_DEMO.get(indice));
+            assertTrue(vistaPrevia.getImage().getWidth() > 0, URLS_DEMO.get(indice));
+        }
     }
 
     private <T> T ejecutarEnFx(java.util.concurrent.Callable<T> accion) throws Exception {
