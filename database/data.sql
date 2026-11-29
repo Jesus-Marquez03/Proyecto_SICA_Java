@@ -157,93 +157,93 @@ INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_docum
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 2, 5, 'CC', '10000001', 'Andrea', 'Trabajadora Demo', '3000000001',
        'andrea.trabajadora@example.com', 'TRABAJADOR', TRUE,
-       'https://randomuser.me/api/portraits/women/2.jpg'
+       'classpath:/images/personas-demo/andrea-trabajadora.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CC' AND numero_documento = '10000001');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 2, 6, 'CC', '10000002', 'Bruno', 'Restringido Demo', '3000000002',
        'bruno.restringido@example.com', 'TRABAJADOR', TRUE,
-       'https://randomuser.me/api/portraits/men/2.jpg'
+       'classpath:/images/personas-demo/bruno-restringido.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CC' AND numero_documento = '10000002');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 1, 5, 'CE', '20000001', 'Carla', 'Invitada Demo', '3000000003',
        'carla.invitada@example.com', 'VISITANTE', TRUE,
-       'https://randomuser.me/api/portraits/women/3.jpg'
+       'classpath:/images/personas-demo/carla-invitada.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CE' AND numero_documento = '20000001');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 2, 5, 'CC', '11000001', 'Valentina', 'Rojas Demo', '3101000001',
        'valentina.rojas.demo@example.com', 'TRABAJADOR', TRUE,
-       'https://randomuser.me/api/portraits/women/4.jpg'
+       'classpath:/images/personas-demo/valentina-rojas.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CC' AND numero_documento = '11000001');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 1, 5, 'CC', '11000002', 'Mateo', 'Cardenas Demo', '3101000002',
        'mateo.cardenas.demo@example.com', 'TRABAJADOR', TRUE,
-       'https://randomuser.me/api/portraits/men/3.jpg'
+       'classpath:/images/personas-demo/mateo-cardenas.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CC' AND numero_documento = '11000002');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 1, 5, 'CE', '21000001', 'Laura', 'Mendoza Demo', '3102000001',
        'laura.mendoza.demo@example.com', 'VISITANTE', TRUE,
-       'https://randomuser.me/api/portraits/women/5.jpg'
+       'classpath:/images/personas-demo/laura-mendoza.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CE' AND numero_documento = '21000001');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 2, 5, 'CE', '21000002', 'Nicolas', 'Torres Demo', '3102000002',
        'nicolas.torres.demo@example.com', 'VISITANTE', TRUE,
-       'https://randomuser.me/api/portraits/men/4.jpg'
+       'classpath:/images/personas-demo/nicolas-torres.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CE' AND numero_documento = '21000002');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 2, 5, 'CC', '11000003', 'Camila', 'Herrera Demo', '3101000003',
        'camila.herrera.demo@example.com', 'TRABAJADOR', TRUE,
-       'https://randomuser.me/api/portraits/women/6.jpg'
+       'classpath:/images/personas-demo/camila-herrera.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CC' AND numero_documento = '11000003');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 1, 5, 'CC', '11000004', 'Diego', 'Ramirez Demo', '3101000004',
        'diego.ramirez.demo@example.com', 'TRABAJADOR', TRUE,
-       'https://randomuser.me/api/portraits/men/5.jpg'
+       'classpath:/images/personas-demo/diego-ramirez.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CC' AND numero_documento = '11000004');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 1, 5, 'CE', '21000003', 'Mariana', 'Lopez Demo', '3102000003',
        'mariana.lopez.demo@example.com', 'VISITANTE', TRUE,
-       'https://randomuser.me/api/portraits/women/7.jpg'
+       'classpath:/images/personas-demo/mariana-lopez.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CE' AND numero_documento = '21000003');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 2, 5, 'CE', '21000004', 'Andres', 'Vargas Demo', '3102000004',
        'andres.vargas.demo@example.com', 'VISITANTE', TRUE,
-       'https://randomuser.me/api/portraits/men/6.jpg'
+       'classpath:/images/personas-demo/andres-vargas.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CE' AND numero_documento = '21000004');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 2, 5, 'CC', '11000005', 'Sofia', 'Castillo Demo', '3101000005',
        'sofia.castillo.demo@example.com', 'TRABAJADOR', TRUE,
-       'https://randomuser.me/api/portraits/women/10.jpg'
+       'classpath:/images/personas-demo/sofia-castillo.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CC' AND numero_documento = '11000005');
 
 -- Completa solo fotos ausentes; conserva cualquier URL asignada manualmente.
-UPDATE personas SET foto_url = 'https://randomuser.me/api/portraits/women/2.jpg'
+UPDATE personas SET foto_url = 'classpath:/images/personas-demo/andrea-trabajadora.jpg'
 WHERE tipo_documento = 'CC' AND numero_documento = '10000001'
   AND (foto_url IS NULL OR TRIM(foto_url) = '');
-UPDATE personas SET foto_url = 'https://randomuser.me/api/portraits/men/2.jpg'
+UPDATE personas SET foto_url = 'classpath:/images/personas-demo/bruno-restringido.jpg'
 WHERE tipo_documento = 'CC' AND numero_documento = '10000002'
   AND (foto_url IS NULL OR TRIM(foto_url) = '');
-UPDATE personas SET foto_url = 'https://randomuser.me/api/portraits/women/3.jpg'
+UPDATE personas SET foto_url = 'classpath:/images/personas-demo/carla-invitada.jpg'
 WHERE tipo_documento = 'CE' AND numero_documento = '20000001'
   AND (foto_url IS NULL OR TRIM(foto_url) = '');
