@@ -138,6 +138,7 @@ public final class IncidentesView {
         HBox accionesBotones = new HBox(10, animarRegistrar.getContenedor(),
                 animarActualizar.getContenedor(), animarRestringir.getContenedor(),
                 animarLimpiar.getContenedor());
+        accionesBotones.setId("incidentes-acciones");
         Label tituloFormulario = new Label("Registro y seguimiento");
         tituloFormulario.getStyleClass().add("titulo-formulario-interno");
         configurarRelacionesDetalle();

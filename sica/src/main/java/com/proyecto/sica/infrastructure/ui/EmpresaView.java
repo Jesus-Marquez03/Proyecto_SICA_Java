@@ -108,9 +108,9 @@ public final class EmpresaView {
         VBox tarjeta = new VBox(17, encabezadoFormulario, formulario, acciones);
         tarjeta.setId("empresas-tarjeta-formulario");
         tarjeta.getStyleClass().add("tarjeta-formulario");
-        tarjeta.setPrefWidth(410);
-        tarjeta.setMinWidth(390);
-        tarjeta.setMaxWidth(430);
+        tarjeta.setPrefWidth(430);
+        tarjeta.setMinWidth(410);
+        tarjeta.setMaxWidth(450);
 
         root.setTop(cabecera);
         root.setCenter(tabla);

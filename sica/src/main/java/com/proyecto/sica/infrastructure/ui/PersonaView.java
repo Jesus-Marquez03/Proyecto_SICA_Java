@@ -119,12 +119,16 @@ public final class PersonaView {
         HBox.setHgrow(espacioTitulo, Priority.ALWAYS);
         HBox encabezadoFormulario = new HBox(10, tituloFormulario, espacioTitulo, idPersonaDetalle);
         encabezadoFormulario.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        HBox acciones = new HBox(10, animarCrear.getContenedor(),
+                animarActualizar.getContenedor(), animarLimpiar.getContenedor());
+        acciones.setId("personas-acciones");
         VBox tarjeta = new VBox(16, encabezadoFormulario, formulario,
-                estadoLabel, new HBox(10, animarCrear.getContenedor(),
-                        animarActualizar.getContenedor(), animarLimpiar.getContenedor()));
+                estadoLabel, acciones);
+        tarjeta.setId("personas-tarjeta-formulario");
         tarjeta.getStyleClass().add("tarjeta-formulario");
-        tarjeta.setPrefWidth(380);
-        tarjeta.setMinWidth(330);
+        tarjeta.setPrefWidth(440);
+        tarjeta.setMinWidth(410);
+        tarjeta.setMaxWidth(460);
 
         root.setTop(cabecera);
         root.setCenter(tabla);
