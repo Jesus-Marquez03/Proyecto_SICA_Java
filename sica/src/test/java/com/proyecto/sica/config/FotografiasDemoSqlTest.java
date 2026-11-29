@@ -36,16 +36,22 @@ class FotografiasDemoSqlTest {
     void datosInicialesYMigracionAsocianLosDoceDocumentos() throws Exception {
         String datos = leerSql("data.sql");
         String migracion = leerSql("migrations/009_fotografias_profesionales.sql");
+        String correccion = leerSql("migrations/010_corregir_fotografias_profesionales.sql");
         for (Asignacion asignacion : ASIGNACIONES) {
             String referencia = PREFIJO + asignacion.archivo();
             assertTrue(datos.contains(referencia), referencia);
             assertTrue(migracion.contains(referencia), referencia);
+            assertTrue(correccion.contains(referencia), referencia);
             assertTrue(datos.contains("'" + asignacion.documento() + "'"));
             assertTrue(migracion.contains("tipo_documento = '" + asignacion.tipo() + "'"
+                    + " AND numero_documento = '" + asignacion.documento() + "'"));
+            assertTrue(correccion.contains("tipo_documento = '" + asignacion.tipo() + "'"
                     + " AND numero_documento = '" + asignacion.documento() + "'"));
         }
         assertTrue(migracion.contains("foto_url IS NULL OR TRIM(foto_url) = ''"));
         assertTrue(migracion.contains("OR foto_url IN"));
+        assertTrue(correccion.contains("randomuser.me/api/portraits"));
+        assertTrue(correccion.contains("OR foto_url IN"));
     }
 
     @Test
