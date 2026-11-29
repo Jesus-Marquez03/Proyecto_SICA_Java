@@ -210,6 +210,31 @@ lo que el procedimiento puede repetirse sin crear duplicados ni reemplazar una
 fotografia elegida manualmente. En una instalacion nueva las doce personas y sus
 URLs ya forman parte de `data.sql`.
 
+### Personas académicas precargadas con fotografía
+
+Una instalación nueva crea exactamente estas doce personas ficticias. Todas
+tienen una URL HTTPS diferente y ninguna corresponde a los registros creados
+manualmente o por las pruebas de integración.
+
+| Nombre completo | Tipo de persona | Documento | Empresa | Foto asignada | URL |
+| --- | --- | --- | --- | --- | --- |
+| Andrea Trabajadora Demo | Trabajador | CC 10000001 | Empresa Demo S.A.S. | Sí | `https://randomuser.me/api/portraits/women/2.jpg` |
+| Bruno Restringido Demo | Trabajador | CC 10000002 | Empresa Demo S.A.S. | Sí | `https://randomuser.me/api/portraits/men/2.jpg` |
+| Carla Invitada Demo | Invitado | CE 20000001 | Zona Acme Administracion | Sí | `https://randomuser.me/api/portraits/women/3.jpg` |
+| Valentina Rojas Demo | Trabajador | CC 11000001 | Empresa Demo S.A.S. | Sí | `https://randomuser.me/api/portraits/women/4.jpg` |
+| Mateo Cardenas Demo | Trabajador | CC 11000002 | Zona Acme Administracion | Sí | `https://randomuser.me/api/portraits/men/3.jpg` |
+| Laura Mendoza Demo | Invitado | CE 21000001 | Zona Acme Administracion | Sí | `https://randomuser.me/api/portraits/women/5.jpg` |
+| Nicolas Torres Demo | Invitado | CE 21000002 | Empresa Demo S.A.S. | Sí | `https://randomuser.me/api/portraits/men/4.jpg` |
+| Camila Herrera Demo | Trabajador | CC 11000003 | Empresa Demo S.A.S. | Sí | `https://randomuser.me/api/portraits/women/6.jpg` |
+| Diego Ramirez Demo | Trabajador | CC 11000004 | Zona Acme Administracion | Sí | `https://randomuser.me/api/portraits/men/5.jpg` |
+| Mariana Lopez Demo | Invitado | CE 21000003 | Zona Acme Administracion | Sí | `https://randomuser.me/api/portraits/women/7.jpg` |
+| Andres Vargas Demo | Invitado | CE 21000004 | Empresa Demo S.A.S. | Sí | `https://randomuser.me/api/portraits/men/6.jpg` |
+| Sofia Castillo Demo | Trabajador | CC 11000005 | Empresa Demo S.A.S. | Sí | `https://randomuser.me/api/portraits/women/10.jpg` |
+
+Las fotografias son remotas: para visualizarlas en Gestion de personas el equipo
+debe tener conexion a Internet. La ausencia de Internet no elimina ni modifica
+los registros guardados en MySQL.
+
 El iniciador nunca elimina contenedores, volúmenes o datos y no vuelve a aplicar
 el esquema en cada arranque. Para detener MySQL conservando el volumen:
 
