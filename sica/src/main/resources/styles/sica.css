@@ -21,6 +21,122 @@
 
 .panel-login-cristal { -fx-max-width: 1040px; }
 
+/* Login en dos etapas. Estas reglas permanecen aisladas del area administrativa. */
+.login-viewport {
+    -fx-background-radius: 26px;
+    -fx-border-radius: 26px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 34, 0.12, 0, 13);
+}
+.login-etapa-roles, .login-etapa-credenciales {
+    -fx-max-width: 100000px;
+    -fx-max-height: 100000px;
+}
+.login-etapa-roles {
+    -fx-background-color: rgba(231, 231, 231, 0.94);
+}
+.login-etapa-credenciales {
+    -fx-background-color: rgba(216, 218, 221, 0.95);
+}
+.login-bienvenida {
+    -fx-font-size: 39px;
+    -fx-font-weight: 900;
+    -fx-text-fill: #111111;
+}
+.login-instruccion {
+    -fx-font-size: 17px;
+    -fx-font-weight: 800;
+    -fx-text-fill: #30343b;
+}
+.login-carnets { -fx-alignment: center; }
+.carnet-rol-boton {
+    -fx-background-color: rgba(255, 255, 255, 0.97);
+    -fx-background-radius: 17px;
+    -fx-border-color: derive(-color-acento, 48%);
+    -fx-border-radius: 17px;
+    -fx-border-width: 1px;
+    -fx-padding: 0;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.10), 14, 0.10, 0, 5);
+}
+.carnet-rol-boton:hover {
+    -fx-border-color: -color-acento;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 19, 0.12, 0, 7);
+}
+.carnet-rol-boton:focused {
+    -fx-border-color: -color-acento;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(17, 17, 17, 0.20), 18, 0.12, 0, 5);
+}
+.carnet-rol-boton.carnet-rol-seleccionado {
+    -fx-border-color: -color-acento;
+    -fx-border-width: 2px;
+}
+.carnet-retrato {
+    -fx-background-color: derive(-color-acento, 72%);
+    -fx-background-radius: 13px;
+    -fx-border-color: derive(-color-acento, 42%);
+    -fx-border-radius: 13px;
+    -fx-border-width: 1px;
+}
+.carnet-categoria {
+    -fx-font-size: 9px;
+    -fx-font-weight: 900;
+    -fx-text-fill: -color-acento;
+}
+.carnet-rol {
+    -fx-font-size: 16px;
+    -fx-font-weight: 900;
+    -fx-text-fill: #111111;
+}
+.carnet-descripcion { -fx-font-size: 11px; -fx-text-fill: #626262; }
+.carnet-codigo { -fx-font-size: 9px; -fx-font-weight: 800; -fx-text-fill: #555555; }
+.carnet-identificador .icono-contenedor {
+    -fx-min-width: 17px; -fx-min-height: 17px;
+    -fx-pref-width: 17px; -fx-pref-height: 17px;
+    -fx-max-width: 17px; -fx-max-height: 17px;
+}
+.carnet-identificador .icono-svg { -fx-fill: -color-acento; }
+.titulo-login-acceso {
+    -fx-font-size: 24px;
+    -fx-font-weight: 900;
+    -fx-text-fill: #111111;
+    -fx-padding: 7px 0 0 0;
+}
+.login-rol-resumen {
+    -fx-font-size: 32px;
+    -fx-font-weight: 900;
+    -fx-text-fill: #30343b;
+}
+.login-contexto-etiqueta {
+    -fx-font-size: 11px;
+    -fx-font-weight: 900;
+    -fx-text-fill: #647184;
+}
+.login-etiqueta-campo {
+    -fx-font-size: 11px;
+    -fx-font-weight: 800;
+    -fx-text-fill: #30343b;
+}
+.login-campo-icono {
+    -fx-background-color: #f4f4f4;
+    -fx-background-radius: 12px;
+    -fx-border-color: #d8d8d8;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-padding: 0 5px;
+}
+.login-campo-icono .login-campo-interior,
+.login-campo-icono .login-campo-interior:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 11px 8px;
+}
+.login-icono-campo { -fx-fill: #30343b; -fx-scale-x: 0.72; -fx-scale-y: 0.72; }
+.login-etapa-credenciales .tarjeta-login {
+    -fx-background-color: rgba(255, 255, 255, 0.97);
+}
+
 .marca-login-grande {
     -fx-font-size: 62px;
     -fx-font-weight: 900;
