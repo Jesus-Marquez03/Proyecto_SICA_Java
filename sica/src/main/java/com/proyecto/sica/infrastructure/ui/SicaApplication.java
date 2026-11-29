@@ -47,7 +47,7 @@ public final class SicaApplication extends Application {
     private void mostrarLogin() {
         detenerVistasActivas();
         loginView = new LoginView(this::autenticar);
-        aplicarEscena(new Scene(loginView.getRoot(), 1100, 720));
+        aplicarContenido(loginView.getRoot(), 1100, 720);
     }
 
     private void autenticar(int rolSeleccionadoId, String correo, char[] password) {
@@ -141,7 +141,7 @@ public final class SicaApplication extends Application {
 
         dashboardView.activar("Dashboard");
         abrir(inicioView.getRoot(), inicioController::cargar);
-        aplicarEscena(new Scene(dashboardView.getRoot(), 1366, 820));
+        aplicarContenido(dashboardView.getRoot(), 1366, 820);
     }
 
     private void registrarNavegacion(Usuario usuario, DashboardInicioView inicioView,
@@ -216,9 +216,25 @@ public final class SicaApplication extends Application {
         mostrarLogin();
     }
 
-    private void aplicarEscena(Scene escena) {
-        escena.getStylesheets().add(getClass().getResource("/styles/sica.css").toExternalForm());
-        stage.setScene(escena);
+    /**
+     * Reutiliza la escena principal para que el Stage conserve maximizacion,
+     * pantalla completa, posicion y dimensiones durante la navegacion.
+     */
+    private void aplicarContenido(Parent contenido, double anchoInicial, double altoInicial) {
+        aplicarContenido(stage, contenido, anchoInicial, altoInicial,
+                getClass().getResource("/styles/sica.css").toExternalForm());
+    }
+
+    static void aplicarContenido(Stage stage, Parent contenido, double anchoInicial,
+            double altoInicial, String hojaEstilos) {
+        Scene escena = stage.getScene();
+        if (escena == null) {
+            escena = new Scene(contenido, anchoInicial, altoInicial);
+            escena.getStylesheets().add(hojaEstilos);
+            stage.setScene(escena);
+            return;
+        }
+        escena.setRoot(contenido);
     }
 
     @Override

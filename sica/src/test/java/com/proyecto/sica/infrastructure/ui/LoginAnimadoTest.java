@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.proyecto.sica.domain.entity.Rol;
@@ -28,6 +29,8 @@ import javafx.scene.control.Button;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -168,6 +171,36 @@ class LoginAnimadoTest {
 
         assertTrue(SicaApplication.coincideRol(usuario, 3));
         assertFalse(SicaApplication.coincideRol(usuario, 1));
+    }
+
+    @Test
+    void conservaEscenaYEstadoDeVentanaAlCambiarEntreLoginYDashboard() throws Exception {
+        ejecutarEnFx(() -> {
+            Stage stage = new Stage();
+            StackPane login = new StackPane();
+            SicaApplication.aplicarContenido(stage, login, 1100, 720,
+                    getClass().getResource("/styles/sica.css").toExternalForm());
+            Scene escenaInicial = stage.getScene();
+            stage.setX(120);
+            stage.setY(80);
+            stage.setWidth(1500);
+            stage.setHeight(860);
+            stage.setMaximized(true);
+
+            StackPane dashboard = new StackPane();
+            SicaApplication.aplicarContenido(stage, dashboard, 1366, 820,
+                    getClass().getResource("/styles/sica.css").toExternalForm());
+
+            assertSame(escenaInicial, stage.getScene());
+            assertSame(dashboard, stage.getScene().getRoot());
+            assertTrue(stage.isMaximized());
+            assertEquals(120, stage.getX());
+            assertEquals(80, stage.getY());
+            assertEquals(1500, stage.getWidth());
+            assertEquals(860, stage.getHeight());
+            stage.close();
+            return null;
+        });
     }
 
     @Test
