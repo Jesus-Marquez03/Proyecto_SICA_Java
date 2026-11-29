@@ -243,9 +243,15 @@ class LimpiezaFormulariosViewTest {
     }
 
     private void verificarOrden(Button referencia, String... textos) {
-        List<String> orden = referencia.getParent().getChildrenUnmodifiable().stream()
-                .filter(Button.class::isInstance).map(Button.class::cast)
-                .map(Button::getText).toList();
+        Parent acciones = referencia.getParent();
+        while (acciones != null && !(acciones instanceof javafx.scene.layout.HBox)) {
+            acciones = acciones.getParent();
+        }
+        assertTrue(acciones != null);
+        List<String> orden = acciones.getChildrenUnmodifiable().stream().map(nodo -> {
+            if (nodo instanceof Button boton) return boton;
+            return nodo instanceof Parent padre ? (Button) padre.lookup(".button") : null;
+        }).filter(java.util.Objects::nonNull).map(Button::getText).toList();
         assertEquals(List.of(textos), orden);
     }
 

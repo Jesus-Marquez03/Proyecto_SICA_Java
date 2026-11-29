@@ -119,6 +119,26 @@
 .boton-secundario { -fx-background-color: transparent; -fx-border-color: #d0d0d0; -fx-text-fill: #242424; }
 .button:disabled { -fx-opacity: 0.38; }
 
+/* Estados temporales de los botones de acciones administrativas. */
+.boton-accion-en-proceso:disabled { -fx-opacity: 1; }
+.boton-accion-circular {
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-padding: 0;
+}
+.boton-accion-carga, .boton-accion-check {
+    -fx-stroke: #222222;
+    -fx-fill: transparent;
+}
+.boton-accion-mensaje {
+    -fx-text-fill: #222222;
+    -fx-font-size: 10px;
+    -fx-font-weight: 700;
+}
+.boton-principal .boton-accion-carga,
+.boton-principal .boton-accion-check { -fx-stroke: white; }
+.boton-principal .boton-accion-mensaje { -fx-text-fill: white; }
+
 .mensaje-error {
     -fx-text-fill: #8c2020;
     -fx-background-color: #fff0f0;

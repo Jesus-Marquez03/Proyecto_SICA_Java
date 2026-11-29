@@ -58,38 +58,48 @@ public final class IncidentesController {
     }
 
     private void registrar() {
+        if (!vista.iniciarRegistro()) return;
         ejecutar(() -> crear.ejecutar(actor, new SolicitudIncidente(
                 requerido(vista.getVisitaId().getText(), "La visita es obligatoria"),
                 vista.getTipo().getText(), vista.getGravedad().getValue(),
                 vista.getDescripcion().getText(), vista.getAcciones().getText(),
                 fechaHora(vista.getFecha().getText()))), resultado -> {
+                    vista.confirmarRegistro();
                     vista.mostrarInfo("Incidente registrado con ID " + resultado.getId()); cargar();
-                });
+                }, vista::fallarRegistro);
     }
 
     private void actualizar() {
         Incidente seleccionado = vista.seleccionado();
         if (seleccionado == null) { vista.mostrarError("Seleccione un incidente"); return; }
+        if (!vista.iniciarActualizacion()) return;
         ejecutar(() -> actualizar.ejecutar(actor, seleccionado.getId(),
                 new SolicitudSeguimientoIncidente(vista.getGravedad().getValue(),
                         vista.getEstado().getValue(), vista.getDescripcion().getText(),
                         vista.getAcciones().getText(), vista.getJustificacion().getText())), r -> {
+                            vista.confirmarActualizacion();
                             vista.mostrarInfo("Seguimiento guardado"); cargar();
-                        });
+                        }, vista::fallarActualizacion);
     }
 
     private void restringir() {
         Incidente seleccionado = vista.seleccionado();
         if (seleccionado == null) { vista.mostrarError("Seleccione un incidente"); return; }
+        if (!vista.iniciarRestriccion()) return;
         ejecutar(() -> {
             EstadoAcceso prohibicion = consultarEstados.ejecutar(actor).stream()
                     .filter(e -> "PROHIBICION_INGRESO".equals(e.getCodigo())).findFirst()
                     .orElseThrow(() -> new IllegalStateException("No existe PROHIBICION_INGRESO"));
             return cambiarEstado.ejecutar(actor, seleccionado.getPersona().getId(), prohibicion.getId());
         }, cambio -> {
-            if (cambio) vista.mostrarInfo("Prohibicion aplicada y auditada");
-            else vista.mostrarAviso("La persona ya tenia la prohibicion");
-        });
+            if (cambio) {
+                vista.confirmarRestriccion();
+                vista.mostrarInfo("Prohibicion aplicada y auditada");
+            } else {
+                vista.fallarRestriccion();
+                vista.mostrarAviso("La persona ya tenia la prohibicion");
+            }
+        }, vista::fallarRestriccion);
     }
 
     private boolean permiso(String codigo) { return actor.getRol().tienePermiso(codigo); }
@@ -104,7 +114,15 @@ public final class IncidentesController {
     }
     private <T> void ejecutar(java.util.concurrent.Callable<T> operacion,
             java.util.function.Consumer<T> exito) {
+        ejecutar(operacion, exito, () -> { });
+    }
+
+    private <T> void ejecutar(java.util.concurrent.Callable<T> operacion,
+            java.util.function.Consumer<T> exito, Runnable alFallar) {
         EjecutorTareasUi.ejecutar(operacion, exito,
-                error -> vista.mostrarError(error.getMessage() == null ? "Operacion fallida" : error.getMessage()));
+                error -> {
+                    alFallar.run();
+                    vista.mostrarError(error.getMessage() == null ? "Operacion fallida" : error.getMessage());
+                });
     }
 }

@@ -47,10 +47,15 @@ public final class EmpresaController {
 
     private void crear() {
         SolicitudEmpresa solicitud = vista.getSolicitud();
+        if (!vista.iniciarRegistro()) return;
         EjecutorTareasUi.ejecutar(() -> crear.ejecutar(usuario, solicitud), empresa -> {
+            vista.confirmarRegistro();
             vista.mostrarInformacion("Empresa registrada correctamente");
             cargar();
-        }, this::mostrarError);
+        }, error -> {
+            vista.fallarRegistro();
+            mostrarError(error);
+        });
     }
 
     private void actualizar() {
@@ -60,12 +65,17 @@ public final class EmpresaController {
             return;
         }
         SolicitudEmpresa solicitud = vista.getSolicitud();
+        if (!vista.iniciarActualizacion()) return;
         EjecutorTareasUi.ejecutar(
                 () -> actualizar.ejecutar(usuario, empresa.getId(), solicitud),
                 editada -> {
+                    vista.confirmarActualizacion();
                     vista.mostrarInformacion("Empresa actualizada correctamente");
                     cargar();
-                }, this::mostrarError);
+                }, error -> {
+                    vista.fallarActualizacion();
+                    mostrarError(error);
+                });
     }
 
     private void mostrarError(Throwable error) {

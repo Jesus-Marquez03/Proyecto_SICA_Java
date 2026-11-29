@@ -118,10 +118,10 @@ class UsuariosControllerNotificacionTest {
     private void invocar(UsuariosController controlador, Callable<Usuario> operacion,
             String mensaje) throws Exception {
         Method ejecutar = UsuariosController.class.getDeclaredMethod(
-                "ejecutar", Callable.class, String.class);
+                "ejecutar", Callable.class, String.class, Runnable.class, Runnable.class);
         ejecutar.setAccessible(true);
         FutureTask<Void> tarea = new FutureTask<>(() -> {
-            ejecutar.invoke(controlador, operacion, mensaje);
+            ejecutar.invoke(controlador, operacion, mensaje, (Runnable) () -> { }, (Runnable) () -> { });
             return null;
         });
         Platform.runLater(tarea);

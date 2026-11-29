@@ -57,10 +57,15 @@ public final class PersonaController {
 
     private void crear() {
         SolicitudPersona solicitud = vista.getSolicitud();
+        if (!vista.iniciarRegistro()) return;
         EjecutorTareasUi.ejecutar(() -> crear.ejecutar(usuario, solicitud), persona -> {
+            vista.confirmarRegistro();
             vista.mostrarInformacion("Persona registrada correctamente");
             cargar();
-        }, this::mostrarError);
+        }, error -> {
+            vista.fallarRegistro();
+            mostrarError(error);
+        });
     }
 
     private void actualizar() {
@@ -70,12 +75,17 @@ public final class PersonaController {
             return;
         }
         SolicitudPersona solicitud = vista.getSolicitud();
+        if (!vista.iniciarActualizacion()) return;
         EjecutorTareasUi.ejecutar(
                 () -> actualizar.ejecutar(usuario, persona.getId(), solicitud),
                 editada -> {
+                    vista.confirmarActualizacion();
                     vista.mostrarInformacion("Persona actualizada correctamente");
                     cargar();
-                }, this::mostrarError);
+                }, error -> {
+                    vista.fallarActualizacion();
+                    mostrarError(error);
+                });
     }
 
     private void mostrarError(Throwable error) {
