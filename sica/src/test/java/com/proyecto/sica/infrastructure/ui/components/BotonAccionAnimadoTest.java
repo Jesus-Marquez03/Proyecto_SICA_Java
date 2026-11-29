@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import javafx.application.Platform;
@@ -43,7 +45,7 @@ class BotonAccionAnimadoTest {
 
         assertTrue(ejecutarEnFx(contexto.animacion()::iniciar));
         assertFalse(ejecutarEnFx(contexto.animacion()::iniciar));
-        Thread.sleep(300);
+        Thread.sleep(380);
 
         ejecutarEnFx(() -> {
             contexto.fila().layout();
@@ -54,7 +56,7 @@ class BotonAccionAnimadoTest {
         });
 
         ejecutarEnFx(() -> { contexto.animacion().confirmarExito(); return null; });
-        Thread.sleep(760);
+        Thread.sleep(1050);
         ejecutarEnFx(() -> {
             contexto.fila().applyCss();
             contexto.fila().layout();
@@ -75,7 +77,7 @@ class BotonAccionAnimadoTest {
             return null;
         });
 
-        Thread.sleep(1550);
+        Thread.sleep(2250);
         ejecutarEnFx(() -> {
             assertFalse(contexto.animacion().isActivo());
             assertEquals("Registrar", contexto.boton().getText());
@@ -96,7 +98,7 @@ class BotonAccionAnimadoTest {
             contexto.animacion().confirmarExito();
             return null;
         });
-        Thread.sleep(980);
+        Thread.sleep(1350);
 
         ejecutarEnFx(() -> {
             contexto.fila().applyCss();
@@ -108,8 +110,91 @@ class BotonAccionAnimadoTest {
             assertEquals("Prohibición aplicada", etiqueta.getText());
             assertFalse(etiqueta.getText().contains("..."));
             assertTrue(etiqueta.getWidth() >= etiqueta.prefWidth(-1) - 0.5);
+            assertTrue(contexto.boton().getGraphic() instanceof HBox);
             assertEquals(posicionVecino, contexto.vecino().getLayoutX(), 0.01);
             contexto.animacion().detener();
+            return null;
+        });
+    }
+
+    @Test
+    void muestraCompletosLosCatorceMensajesSinReducirLaFuente() throws Exception {
+        List<String> mensajes = List.of(
+                "Registrado", "Cambios guardados", "Limpiado",
+                "Registrado", "Cambios guardados", "Limpiado",
+                "Usuario creado", "Cambios guardados", "Limpiado", "Estado cambiado",
+                "Incidente registrado", "Seguimiento guardado",
+                "Prohibición aplicada", "Limpiado");
+        List<Contexto> contextos = new ArrayList<>();
+        for (String mensaje : mensajes) {
+            contextos.add(ejecutarEnFx(() -> crearContexto("Acción", mensaje)));
+        }
+        ejecutarEnFx(() -> {
+            contextos.forEach(contexto -> {
+                assertTrue(contexto.animacion().iniciar());
+                contexto.animacion().confirmarExito();
+            });
+            return null;
+        });
+        Thread.sleep(1350);
+
+        ejecutarEnFx(() -> {
+            for (int i = 0; i < contextos.size(); i++) {
+                Contexto contexto = contextos.get(i);
+                String esperado = mensajes.get(i);
+                contexto.fila().applyCss();
+                contexto.fila().layout();
+                Label etiqueta = buscarMensaje(contexto.boton().getGraphic(), esperado);
+                assertEquals(esperado, etiqueta.getText());
+                assertFalse(etiqueta.getText().contains("..."));
+                assertEquals(contexto.boton().getFont().getFamily(),
+                        etiqueta.getFont().getFamily());
+                assertEquals(contexto.boton().getFont().getSize(),
+                        etiqueta.getFont().getSize(), 0.01);
+                assertEquals(contexto.boton().getFont().getStyle(),
+                        etiqueta.getFont().getStyle());
+                assertTrue(etiqueta.getWidth() >= etiqueta.prefWidth(-1) - 0.5);
+                contexto.animacion().detener();
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void mensajeEntraYSaleConFundidoAntesDeRestaurar() throws Exception {
+        Contexto contexto = ejecutarEnFx(() -> crearContexto(
+                "Guardar cambios", "Cambios guardados"));
+        ejecutarEnFx(() -> {
+            contexto.animacion().iniciar();
+            contexto.animacion().confirmarExito();
+            return null;
+        });
+
+        Thread.sleep(1250);
+        double opacidadEntrada = ejecutarEnFx(() -> {
+            Label etiqueta = buscarMensaje(contexto.boton().getGraphic(), "Cambios guardados");
+            return etiqueta == null ? 0 : etiqueta.getOpacity();
+        });
+        assertTrue(opacidadEntrada > 0 && opacidadEntrada < 1);
+
+        Thread.sleep(450);
+        assertEquals(1, ejecutarEnFx(() -> buscarMensaje(
+                contexto.boton().getGraphic(), "Cambios guardados").getOpacity()), 0.02);
+
+        Thread.sleep(1350);
+        boolean observoFundidoSalida = false;
+        for (int intento = 0; intento < 20 && !observoFundidoSalida; intento++) {
+            double opacidadSalida = ejecutarEnFx(() -> contexto.boton().getGraphic() instanceof HBox
+                    ? contexto.boton().getGraphic().getOpacity() : 0);
+            observoFundidoSalida = opacidadSalida > 0 && opacidadSalida < 1;
+            if (!observoFundidoSalida) Thread.sleep(25);
+        }
+        assertTrue(observoFundidoSalida);
+
+        Thread.sleep(500);
+        ejecutarEnFx(() -> {
+            assertFalse(contexto.animacion().isActivo());
+            assertEquals("Guardar cambios", contexto.boton().getText());
             return null;
         });
     }
