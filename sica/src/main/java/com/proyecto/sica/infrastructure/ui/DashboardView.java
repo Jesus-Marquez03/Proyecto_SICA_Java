@@ -2,6 +2,7 @@ package com.proyecto.sica.infrastructure.ui;
 
 import com.proyecto.sica.domain.entity.Usuario;
 import com.proyecto.sica.infrastructure.ui.components.FondoArquitectonico;
+import com.proyecto.sica.infrastructure.ui.components.AvatarUsuario;
 import com.proyecto.sica.infrastructure.ui.components.IconosSica;
 import com.proyecto.sica.infrastructure.ui.components.NotificacionOperacion;
 import com.proyecto.sica.infrastructure.ui.components.TipoIcono;
@@ -69,10 +70,7 @@ public final class DashboardView {
         desplazamiento.getStyleClass().add("scroll-sidebar");
         VBox.setVgrow(desplazamiento, Priority.ALWAYS);
 
-        String inicial = usuario.getNombreCompleto().isBlank()
-                ? "U" : usuario.getNombreCompleto().substring(0, 1).toUpperCase(Locale.ROOT);
-        Label avatar = new Label(inicial);
-        avatar.getStyleClass().add("avatar-usuario");
+        Node avatar = AvatarUsuario.crear(usuario);
         Label nombre = new Label(usuario.getNombreCompleto());
         nombre.getStyleClass().add("nombre-sidebar");
         Label rol = new Label(usuario.getRol().getNombre());

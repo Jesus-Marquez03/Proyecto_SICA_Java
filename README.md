@@ -199,7 +199,14 @@ docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /doc
 docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/05-control-visitas.sql'
 docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/06-incidentes-auditoria.sql'
 docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/07-reportes.sql'
+docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/08-fotografias-personas.sql'
 ```
+
+La ultima migracion asigna fotografias solamente a Andrea Trabajadora Demo,
+Bruno Restringido Demo y Carla Invitada Demo cuando `foto_url` esta vacio. Se
+identifican por tipo y numero de documento, por lo que puede repetirse sin crear
+personas ni reemplazar una fotografia elegida manualmente. En una instalacion
+nueva las mismas URLs ya forman parte de `data.sql`.
 
 El iniciador nunca elimina contenedores, volúmenes o datos y no vuelve a aplicar
 el esquema en cada arranque. Para detener MySQL conservando el volumen:
@@ -250,6 +257,24 @@ Credenciales exclusivas para desarrollo academico local:
 | Funcionario de Empresa | `funcionario@sica.example` | `SicaFuncionario2026!` |
 
 Estas contrasenas son publicas y deliberadamente de demostracion. No deben reutilizarse ni sustituir credenciales reales.
+
+Los cuatro usuarios academicos muestran en el sidebar los mismos retratos
+incluidos en el login. La asociacion se hace por su correo exacto; una cuenta
+nueva o diferente conserva el avatar de iniciales.
+
+## Fotografias de personas
+
+Al registrar una persona se puede guardar una URL `HTTPS` opcional. Al
+seleccionar un registro, el formulario ofrece **Ver foto** y **Editar foto**. La
+vista previa se muestra dentro de la tarjeta de la persona y puede cerrarse sin
+perder la seleccion. La descarga se realiza en segundo plano por JavaFX: si no
+hay internet o la URL deja de responder, SICA conserva los datos y muestra un
+mensaje en lugar de interrumpir la aplicacion.
+
+Las tres personas precargadas usan fotografias ilustrativas de Random User
+Generator. Solo se versionan las URLs; no se almacenan fotografias de terceros
+en el repositorio. Los registros generados por pruebas de integracion no forman
+parte de este conjunto inicial.
 
 ## Abrir JavaFX manualmente
 

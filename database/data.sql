@@ -156,17 +156,31 @@ ON DUPLICATE KEY UPDATE
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 2, 5, 'CC', '10000001', 'Andrea', 'Trabajadora Demo', '3000000001',
-       'andrea.trabajadora@example.com', 'TRABAJADOR', TRUE, NULL
+       'andrea.trabajadora@example.com', 'TRABAJADOR', TRUE,
+       'https://randomuser.me/api/portraits/women/2.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CC' AND numero_documento = '10000001');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 2, 6, 'CC', '10000002', 'Bruno', 'Restringido Demo', '3000000002',
-       'bruno.restringido@example.com', 'TRABAJADOR', TRUE, NULL
+       'bruno.restringido@example.com', 'TRABAJADOR', TRUE,
+       'https://randomuser.me/api/portraits/men/2.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CC' AND numero_documento = '10000002');
 
 INSERT INTO personas (empresa_id, estado_acceso_id, tipo_documento, numero_documento,
         nombres, apellidos, telefono, correo, tipo_persona, activa, foto_url)
 SELECT 1, 5, 'CE', '20000001', 'Carla', 'Invitada Demo', '3000000003',
-       'carla.invitada@example.com', 'VISITANTE', TRUE, NULL
+       'carla.invitada@example.com', 'VISITANTE', TRUE,
+       'https://randomuser.me/api/portraits/women/3.jpg'
 WHERE NOT EXISTS (SELECT 1 FROM personas WHERE tipo_documento = 'CE' AND numero_documento = '20000001');
+
+-- Completa solo fotos ausentes; conserva cualquier URL asignada manualmente.
+UPDATE personas SET foto_url = 'https://randomuser.me/api/portraits/women/2.jpg'
+WHERE tipo_documento = 'CC' AND numero_documento = '10000001'
+  AND (foto_url IS NULL OR TRIM(foto_url) = '');
+UPDATE personas SET foto_url = 'https://randomuser.me/api/portraits/men/2.jpg'
+WHERE tipo_documento = 'CC' AND numero_documento = '10000002'
+  AND (foto_url IS NULL OR TRIM(foto_url) = '');
+UPDATE personas SET foto_url = 'https://randomuser.me/api/portraits/women/3.jpg'
+WHERE tipo_documento = 'CE' AND numero_documento = '20000001'
+  AND (foto_url IS NULL OR TRIM(foto_url) = '');

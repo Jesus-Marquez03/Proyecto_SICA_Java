@@ -22,11 +22,14 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /** Vista JavaFX para registrar, buscar y editar personas. */
@@ -43,6 +46,17 @@ public final class PersonaView {
     private final TextField telefonoField = new TextField();
     private final TextField correoField = new TextField();
     private final TextField fotoUrlField = new TextField();
+    private final Label fotoControlLabel = new Label("Foto URL");
+    private final VBox fotoControlCaja = new VBox();
+    private final HBox fotoEdicionCaja = new HBox(8);
+    private final HBox fotoAccionesCaja = new HBox(8);
+    private final Button verFotoButton = new Button("Ver foto");
+    private final Button editarFotoButton = new Button("Editar foto");
+    private final Button cancelarEdicionFotoButton = new Button("Cancelar");
+    private final StackPane fotoPreviewPanel = new StackPane();
+    private final ImageView fotoPreview = new ImageView();
+    private final Label fotoMensaje = new Label();
+    private Image fotoEnCarga;
     private final TextField idPersonaField = identificadorLectura("persona-id-interno");
     private final HBox idPersonaDetalle = new HBox(7);
     private final Label estadoLabel = new Label("Estado: nuevo registro");
@@ -103,7 +117,7 @@ public final class PersonaView {
         agregarCampo(formulario, 5, "Apellidos", apellidosField);
         agregarCampo(formulario, 6, "Telefono", telefonoField);
         agregarCampo(formulario, 7, "Correo", correoField);
-        agregarCampo(formulario, 8, "Foto URL", fotoUrlField);
+        configurarFotografia(formulario, 8);
         estadoLabel.getStyleClass().add("estado-acceso-formulario");
         crearButton.getStyleClass().add("boton-principal");
         actualizarButton.getStyleClass().add("boton-neutro");
@@ -122,8 +136,9 @@ public final class PersonaView {
         HBox acciones = new HBox(10, animarCrear.getContenedor(),
                 animarActualizar.getContenedor(), animarLimpiar.getContenedor());
         acciones.setId("personas-acciones");
-        VBox tarjeta = new VBox(16, encabezadoFormulario, formulario,
+        VBox contenidoTarjeta = new VBox(16, encabezadoFormulario, formulario,
                 estadoLabel, acciones);
+        StackPane tarjeta = new StackPane(contenidoTarjeta, fotoPreviewPanel);
         tarjeta.setId("personas-tarjeta-formulario");
         tarjeta.getStyleClass().add("tarjeta-formulario");
         tarjeta.setPrefWidth(440);
@@ -136,8 +151,54 @@ public final class PersonaView {
         BorderPane.setMargin(tabla, new Insets(16, 14, 0, 0));
         BorderPane.setMargin(tarjeta, new Insets(16, 0, 0, 0));
         root.sceneProperty().addListener((obs, anterior, actual) -> {
-            if (anterior != null && actual == null) detenerAnimaciones();
+            if (anterior != null && actual == null) {
+                cerrarFoto();
+                detenerAnimaciones();
+            }
         });
+    }
+
+    private void configurarFotografia(GridPane formulario, int fila) {
+        fotoControlLabel.getStyleClass().add("etiqueta-campo");
+        fotoUrlField.setId("persona-foto-url");
+        fotoUrlField.getStyleClass().add("campo-formulario");
+        fotoUrlField.setPromptText("https://ejemplo.com/foto.jpg");
+        HBox.setHgrow(fotoUrlField, Priority.ALWAYS);
+        fotoUrlField.setMaxWidth(Double.MAX_VALUE);
+
+        verFotoButton.setId("persona-ver-foto");
+        editarFotoButton.setId("persona-editar-foto");
+        cancelarEdicionFotoButton.setId("persona-cancelar-edicion-foto");
+        verFotoButton.getStyleClass().add("boton-neutro");
+        editarFotoButton.getStyleClass().add("boton-neutro");
+        cancelarEdicionFotoButton.getStyleClass().add("boton-neutro");
+        verFotoButton.setOnAction(evento -> abrirFotoSeleccionada());
+        editarFotoButton.setOnAction(evento -> mostrarEdicionFoto());
+        cancelarEdicionFotoButton.setOnAction(evento -> mostrarModoConsultaFoto());
+        fotoEdicionCaja.getChildren().addAll(fotoUrlField, cancelarEdicionFotoButton);
+        fotoAccionesCaja.getChildren().addAll(verFotoButton, editarFotoButton);
+        fotoControlCaja.setMaxWidth(Double.MAX_VALUE);
+        formulario.addRow(fila, fotoControlLabel, fotoControlCaja);
+        GridPane.setHgrow(fotoControlCaja, Priority.ALWAYS);
+
+        fotoPreview.setFitWidth(320);
+        fotoPreview.setFitHeight(190);
+        fotoPreview.setPreserveRatio(true);
+        fotoPreview.setSmooth(true);
+        fotoMensaje.getStyleClass().add("foto-preview-mensaje");
+        Button cerrarFotoButton = new Button("×");
+        cerrarFotoButton.setId("persona-cerrar-foto");
+        cerrarFotoButton.setAccessibleText("Cerrar fotografia");
+        cerrarFotoButton.getStyleClass().add("foto-preview-cerrar");
+        cerrarFotoButton.setOnAction(evento -> cerrarFoto());
+        fotoPreviewPanel.getChildren().addAll(fotoPreview, fotoMensaje, cerrarFotoButton);
+        fotoPreviewPanel.setId("persona-foto-preview");
+        StackPane.setAlignment(cerrarFotoButton, javafx.geometry.Pos.TOP_RIGHT);
+        fotoPreviewPanel.getStyleClass().add("foto-preview-persona");
+        fotoPreviewPanel.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        fotoPreviewPanel.setVisible(false);
+        fotoPreviewPanel.setManaged(false);
+        mostrarModoCreacionFoto();
     }
 
     private void agregarCampo(GridPane formulario, int fila, String texto,
@@ -183,6 +244,7 @@ public final class PersonaView {
 
     private void cargarFormulario(Persona persona) {
         if (persona == null) return;
+        cerrarFoto();
         idPersonaField.setText(String.valueOf(persona.getId()));
         idPersonaDetalle.setVisible(true); idPersonaDetalle.setManaged(true);
         tipoPersonaCombo.setValue(persona.getTipoPersona());
@@ -194,11 +256,91 @@ public final class PersonaView {
         telefonoField.setText(valor(persona.getTelefono()));
         correoField.setText(valor(persona.getCorreo()));
         fotoUrlField.setText(valor(persona.getFotoUrl()));
+        mostrarModoConsultaFoto();
         estadoLabel.setText("Estado: " + persona.getEstadoAcceso().getNombre());
+    }
+
+    private void mostrarModoCreacionFoto() {
+        fotoControlLabel.setText("Foto URL");
+        cancelarEdicionFotoButton.setVisible(false);
+        cancelarEdicionFotoButton.setManaged(false);
+        fotoControlCaja.getChildren().setAll(fotoEdicionCaja);
+    }
+
+    private void mostrarModoConsultaFoto() {
+        Persona seleccionada = getSeleccionada();
+        if (seleccionada != null) {
+            fotoUrlField.setText(valor(seleccionada.getFotoUrl()));
+        }
+        fotoControlLabel.setText("Fotografia");
+        fotoControlCaja.getChildren().setAll(fotoAccionesCaja);
+    }
+
+    private void mostrarEdicionFoto() {
+        cerrarFoto();
+        fotoControlLabel.setText("Foto URL");
+        cancelarEdicionFotoButton.setVisible(true);
+        cancelarEdicionFotoButton.setManaged(true);
+        fotoControlCaja.getChildren().setAll(fotoEdicionCaja);
+        fotoUrlField.requestFocus();
+    }
+
+    private void abrirFotoSeleccionada() {
+        Persona persona = getSeleccionada();
+        if (persona == null || persona.getFotoUrl() == null
+                || persona.getFotoUrl().isBlank()) {
+            mostrarEstadoFoto("Sin fotografia disponible");
+            return;
+        }
+        fotoPreview.setImage(null);
+        mostrarEstadoFoto("Cargando fotografia...");
+        try {
+            Image imagen = new Image(persona.getFotoUrl().trim(), 320, 190,
+                    true, true, true);
+            fotoEnCarga = imagen;
+            imagen.errorProperty().addListener((observable, anterior, error) -> {
+                if (imagen == fotoEnCarga && error) {
+                    mostrarEstadoFoto("No fue posible cargar la fotografia");
+                }
+            });
+            imagen.progressProperty().addListener((observable, anterior, progreso) -> {
+                if (imagen == fotoEnCarga && progreso.doubleValue() >= 1 && !imagen.isError()) {
+                    fotoPreview.setImage(imagen);
+                    fotoMensaje.setVisible(false);
+                    fotoMensaje.setManaged(false);
+                }
+            });
+            if (imagen.getProgress() >= 1 && !imagen.isError()) {
+                fotoPreview.setImage(imagen);
+                fotoMensaje.setVisible(false);
+                fotoMensaje.setManaged(false);
+            }
+        } catch (IllegalArgumentException error) {
+            mostrarEstadoFoto("No fue posible cargar la fotografia");
+        }
+    }
+
+    private void mostrarEstadoFoto(String mensaje) {
+        fotoEnCarga = null;
+        fotoPreview.setImage(null);
+        fotoMensaje.setText(mensaje);
+        fotoMensaje.setVisible(true);
+        fotoMensaje.setManaged(true);
+        fotoPreviewPanel.setVisible(true);
+        fotoPreviewPanel.setManaged(true);
+    }
+
+    private void cerrarFoto() {
+        fotoEnCarga = null;
+        fotoPreview.setImage(null);
+        fotoMensaje.setText("");
+        fotoPreviewPanel.setVisible(false);
+        fotoPreviewPanel.setManaged(false);
     }
 
     /** Prepara el formulario para registrar una persona sin alterar la lista cargada. */
     public void limpiarFormulario() {
+        cerrarFoto();
         tabla.getSelectionModel().clearSelection();
         idPersonaField.clear();
         idPersonaDetalle.setVisible(false); idPersonaDetalle.setManaged(false);
@@ -211,6 +353,7 @@ public final class PersonaView {
         telefonoField.clear();
         correoField.clear();
         fotoUrlField.clear();
+        mostrarModoCreacionFoto();
         estadoLabel.setText("Estado: nuevo registro");
     }
 
