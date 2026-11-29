@@ -164,6 +164,31 @@ class LoginAnimadoTest {
     }
 
     @Test
+    void bloqueaSegundoEnvioMientrasElPrimerAccesoSigueProcesando() throws Exception {
+        AtomicInteger intentos = new AtomicInteger();
+        CountDownLatch formularioListo = new CountDownLatch(1);
+        AtomicReference<LoginView> referencia = new AtomicReference<>();
+        Platform.runLater(() -> {
+            LoginView vista = new LoginView((rol, correo, password) -> intentos.incrementAndGet());
+            referencia.set(vista);
+            montar(vista, 1366, 768);
+            vista.seleccionarRol(1);
+            new Timeline(new KeyFrame(Duration.millis(LoginView.DURACION_TRANSICION_MS + 100),
+                    evento -> {
+                        vista.getCorreoField().setText("superusuario@sica.example");
+                        vista.getPasswordField().setText("clave-local");
+                        vista.getIniciarButton().fire();
+                        vista.getIniciarButton().fire();
+                        formularioListo.countDown();
+                    })).play();
+        });
+        assertTrue(formularioListo.await(2, TimeUnit.SECONDS));
+        assertEquals(1, intentos.get());
+        assertTrue(referencia.get().isProcesandoAcceso());
+        ejecutarEnFx(() -> { referencia.get().detener(); return null; });
+    }
+
+    @Test
     void seleccionVisualNoConcedeUnRolDistintoAlAutenticado() {
         Rol guarda = new Rol(3, "Guarda de Seguridad", null, true, false, Set.of());
         Usuario usuario = new Usuario(3L, guarda, null, null, "guarda", "hash",

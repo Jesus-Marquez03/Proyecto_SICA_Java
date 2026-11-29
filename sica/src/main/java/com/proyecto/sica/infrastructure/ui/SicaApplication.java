@@ -7,6 +7,7 @@ import com.proyecto.sica.application.service.ServicioAutenticacion;
 import com.proyecto.sica.config.ConfiguracionAplicacion;
 import com.proyecto.sica.domain.entity.Usuario;
 import com.proyecto.sica.infrastructure.ui.components.TipoIcono;
+import com.proyecto.sica.infrastructure.ui.components.TransicionAccesoSica;
 import com.proyecto.sica.infrastructure.ui.controller.AuditoriaController;
 import com.proyecto.sica.infrastructure.ui.controller.DashboardController;
 import com.proyecto.sica.infrastructure.ui.controller.EmpresaController;
@@ -19,6 +20,7 @@ import com.proyecto.sica.infrastructure.ui.controller.VisitasController;
 import javafx.application.Application;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 /** Punto de composicion JavaFX y navegacion entre controladores MVC. */
@@ -27,6 +29,9 @@ public final class SicaApplication extends Application {
     private ServicioAutenticacion autenticacion;
     private ConfiguracionAplicacion configuracion;
     private LoginView loginView;
+    private StackPane contenedorPrincipal;
+    private TransicionAccesoSica transicionAcceso;
+    private boolean accesoEnCurso;
     private VisitasController visitasController;
     private DashboardView dashboardView;
 
@@ -40,6 +45,7 @@ public final class SicaApplication extends Application {
         stage.setTitle("SICA Zona Acme");
         stage.setMinWidth(1050);
         stage.setMinHeight(680);
+        contenedorPrincipal = new StackPane();
         mostrarLogin();
         stage.show();
     }
@@ -47,27 +53,53 @@ public final class SicaApplication extends Application {
     private void mostrarLogin() {
         detenerVistasActivas();
         loginView = new LoginView(this::autenticar);
-        aplicarContenido(loginView.getRoot(), 1100, 720);
+        mostrarContenido(loginView.getRoot(), 1100, 720);
     }
 
     private void autenticar(int rolSeleccionadoId, String correo, char[] password) {
+        if (accesoEnCurso) return;
+        accesoEnCurso = true;
         try {
             Usuario usuario = autenticacion.iniciarSesion(correo, password);
             if (!coincideRol(usuario, rolSeleccionadoId)) {
                 autenticacion.cerrarSesion();
+                accesoEnCurso = false;
                 loginView.mostrarError("No fue posible acceder con el rol seleccionado. "
                         + "Verifica tus credenciales o vuelve a roles.");
                 return;
             }
-            mostrarDashboard(usuario);
+            iniciarTransicionAcceso(usuario);
         } catch (AutenticacionException excepcion) {
+            accesoEnCurso = false;
             loginView.mostrarError(excepcion.getMessage());
         } catch (RuntimeException excepcion) {
+            accesoEnCurso = false;
             loginView.mostrarError("No fue posible iniciar sesion. Verifica la conexion con MySQL.");
         }
     }
 
-    private void mostrarDashboard(Usuario usuario) {
+    private void iniciarTransicionAcceso(Usuario usuario) {
+        transicionAcceso = new TransicionAccesoSica();
+        contenedorPrincipal.getChildren().add(transicionAcceso);
+        transicionAcceso.reproducir(
+                () -> contenedorPrincipal.getChildren().set(0, prepararDashboard(usuario)),
+                () -> {
+                    contenedorPrincipal.getChildren().remove(transicionAcceso);
+                    transicionAcceso.detener();
+                    transicionAcceso = null;
+                    accesoEnCurso = false;
+                },
+                error -> recuperarLoginTrasErrorDePresentacion());
+    }
+
+    private void recuperarLoginTrasErrorDePresentacion() {
+        autenticacion.cerrarSesion();
+        accesoEnCurso = false;
+        mostrarLogin();
+        loginView.mostrarError("No fue posible preparar el panel principal. Intenta nuevamente.");
+    }
+
+    private Parent prepararDashboard(Usuario usuario) {
         if (loginView != null) {
             loginView.detener();
             loginView = null;
@@ -141,7 +173,7 @@ public final class SicaApplication extends Application {
 
         dashboardView.activar("Dashboard");
         abrir(inicioView.getRoot(), inicioController::cargar);
-        aplicarContenido(dashboardView.getRoot(), 1366, 820);
+        return dashboardView.getRoot();
     }
 
     private void registrarNavegacion(Usuario usuario, DashboardInicioView inicioView,
@@ -220,8 +252,9 @@ public final class SicaApplication extends Application {
      * Reutiliza la escena principal para que el Stage conserve maximizacion,
      * pantalla completa, posicion y dimensiones durante la navegacion.
      */
-    private void aplicarContenido(Parent contenido, double anchoInicial, double altoInicial) {
-        aplicarContenido(stage, contenido, anchoInicial, altoInicial,
+    private void mostrarContenido(Parent contenido, double anchoInicial, double altoInicial) {
+        contenedorPrincipal.getChildren().setAll(contenido);
+        aplicarContenido(stage, contenedorPrincipal, anchoInicial, altoInicial,
                 getClass().getResource("/styles/sica.css").toExternalForm());
     }
 
@@ -234,7 +267,7 @@ public final class SicaApplication extends Application {
             stage.setScene(escena);
             return;
         }
-        escena.setRoot(contenido);
+        if (escena.getRoot() != contenido) escena.setRoot(contenido);
     }
 
     @Override
@@ -245,6 +278,14 @@ public final class SicaApplication extends Application {
     }
 
     private void detenerVistasActivas() {
+        if (transicionAcceso != null) {
+            transicionAcceso.detener();
+            if (contenedorPrincipal != null) {
+                contenedorPrincipal.getChildren().remove(transicionAcceso);
+            }
+            transicionAcceso = null;
+        }
+        accesoEnCurso = false;
         if (loginView != null) loginView.detener();
         if (visitasController != null) { visitasController.close(); visitasController = null; }
         if (dashboardView != null) dashboardView.detenerNotificaciones();
