@@ -200,13 +200,15 @@ docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /doc
 docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/06-incidentes-auditoria.sql'
 docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/07-reportes.sql'
 docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/08-fotografias-personas.sql'
+docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/09-ampliacion-personas.sql'
 ```
 
-La ultima migracion asigna fotografias solamente a Andrea Trabajadora Demo,
-Bruno Restringido Demo y Carla Invitada Demo cuando `foto_url` esta vacio. Se
-identifican por tipo y numero de documento, por lo que puede repetirse sin crear
-personas ni reemplazar una fotografia elegida manualmente. En una instalacion
-nueva las mismas URLs ya forman parte de `data.sql`.
+Las migraciones de fotografias corrigen las URLs ausentes de Andrea Trabajadora
+Demo, Bruno Restringido Demo y Carla Invitada Demo, y agregan nueve personas
+academicas adicionales. Todas se identifican por tipo y numero de documento, por
+lo que el procedimiento puede repetirse sin crear duplicados ni reemplazar una
+fotografia elegida manualmente. En una instalacion nueva las doce personas y sus
+URLs ya forman parte de `data.sql`.
 
 El iniciador nunca elimina contenedores, volúmenes o datos y no vuelve a aplicar
 el esquema en cada arranque. Para detener MySQL conservando el volumen:
@@ -271,10 +273,11 @@ perder la seleccion. La descarga se realiza en segundo plano por JavaFX: si no
 hay internet o la URL deja de responder, SICA conserva los datos y muestra un
 mensaje en lugar de interrumpir la aplicacion.
 
-Las tres personas precargadas usan fotografias ilustrativas de Random User
-Generator. Solo se versionan las URLs; no se almacenan fotografias de terceros
-en el repositorio. Los registros generados por pruebas de integracion no forman
-parte de este conjunto inicial.
+Las doce personas precargadas usan fotografias ilustrativas y diferentes de
+Random User Generator: siete trabajadores y cinco visitantes. Solo se versionan
+las URLs; no se almacenan fotografias de terceros en el repositorio. Los
+registros manuales y los generados por pruebas de integracion no forman parte de
+este conjunto inicial y no son modificados por las migraciones.
 
 ## Abrir JavaFX manualmente
 
