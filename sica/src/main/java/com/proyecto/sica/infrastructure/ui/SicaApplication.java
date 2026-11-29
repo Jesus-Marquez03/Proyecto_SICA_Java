@@ -50,9 +50,15 @@ public final class SicaApplication extends Application {
         aplicarEscena(new Scene(loginView.getRoot(), 1100, 720));
     }
 
-    private void autenticar(String correo, char[] password) {
+    private void autenticar(int rolSeleccionadoId, String correo, char[] password) {
         try {
             Usuario usuario = autenticacion.iniciarSesion(correo, password);
+            if (!coincideRol(usuario, rolSeleccionadoId)) {
+                autenticacion.cerrarSesion();
+                loginView.mostrarError("No fue posible acceder con el rol seleccionado. "
+                        + "Verifica tus credenciales o vuelve a roles.");
+                return;
+            }
             mostrarDashboard(usuario);
         } catch (AutenticacionException excepcion) {
             loginView.mostrarError(excepcion.getMessage());
@@ -62,6 +68,10 @@ public final class SicaApplication extends Application {
     }
 
     private void mostrarDashboard(Usuario usuario) {
+        if (loginView != null) {
+            loginView.detener();
+            loginView = null;
+        }
         DashboardInicioView inicioView = new DashboardInicioView();
         EmpresaView empresaView = new EmpresaView();
         PersonaView personaView = new PersonaView();
@@ -195,6 +205,11 @@ public final class SicaApplication extends Application {
         return false;
     }
 
+    /** La seleccion visual nunca reemplaza el rol autenticado desde MySQL. */
+    static boolean coincideRol(Usuario usuario, int rolSeleccionadoId) {
+        return usuario != null && usuario.getRol().getId() == rolSeleccionadoId;
+    }
+
     private void cerrarSesion() {
         detenerVistasActivas();
         autenticacion.cerrarSesion();
@@ -214,6 +229,7 @@ public final class SicaApplication extends Application {
     }
 
     private void detenerVistasActivas() {
+        if (loginView != null) loginView.detener();
         if (visitasController != null) { visitasController.close(); visitasController = null; }
         if (dashboardView != null) dashboardView.detenerNotificaciones();
     }
