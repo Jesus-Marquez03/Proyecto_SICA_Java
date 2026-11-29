@@ -5,6 +5,7 @@ import com.proyecto.sica.domain.entity.Empresa;
 import com.proyecto.sica.domain.entity.Persona;
 import com.proyecto.sica.domain.entity.TipoPersona;
 import com.proyecto.sica.infrastructure.ui.components.EncabezadoModulo;
+import com.proyecto.sica.infrastructure.ui.components.BotonAccionAnimado;
 import com.proyecto.sica.infrastructure.ui.components.ComboBoxLegible;
 import com.proyecto.sica.infrastructure.ui.components.TablaCopiable;
 import com.proyecto.sica.infrastructure.ui.components.TipoIcono;
@@ -48,6 +49,12 @@ public final class PersonaView {
     private final Button crearButton = new Button("Registrar");
     private final Button actualizarButton = new Button("Guardar cambios");
     private final Button limpiarButton = new Button("Limpiar");
+    private final BotonAccionAnimado animarCrear =
+            new BotonAccionAnimado(crearButton, "Registrado");
+    private final BotonAccionAnimado animarActualizar =
+            new BotonAccionAnimado(actualizarButton, "Cambios guardados");
+    private final BotonAccionAnimado animarLimpiar =
+            new BotonAccionAnimado(limpiarButton, "Limpiado");
 
     public PersonaView() {
         construir();
@@ -104,7 +111,7 @@ public final class PersonaView {
         limpiarButton.getStyleClass().add("boton-neutro");
         crearButton.setOnAction(evento -> onCrear.run());
         actualizarButton.setOnAction(evento -> onActualizar.run());
-        limpiarButton.setOnAction(evento -> limpiarFormulario());
+        limpiarButton.setOnAction(evento -> limpiarConAnimacion());
         Label tituloFormulario = new Label("Datos de la persona");
         tituloFormulario.getStyleClass().add("titulo-formulario-interno");
         configurarDetalleId(idPersonaDetalle, "ID de persona", idPersonaField);
@@ -113,7 +120,8 @@ public final class PersonaView {
         HBox encabezadoFormulario = new HBox(10, tituloFormulario, espacioTitulo, idPersonaDetalle);
         encabezadoFormulario.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         VBox tarjeta = new VBox(16, encabezadoFormulario, formulario,
-                estadoLabel, new HBox(10, crearButton, actualizarButton, limpiarButton));
+                estadoLabel, new HBox(10, animarCrear.getContenedor(),
+                        animarActualizar.getContenedor(), animarLimpiar.getContenedor()));
         tarjeta.getStyleClass().add("tarjeta-formulario");
         tarjeta.setPrefWidth(380);
         tarjeta.setMinWidth(330);
@@ -123,6 +131,9 @@ public final class PersonaView {
         root.setRight(tarjeta);
         BorderPane.setMargin(tabla, new Insets(16, 14, 0, 0));
         BorderPane.setMargin(tarjeta, new Insets(16, 0, 0, 0));
+        root.sceneProperty().addListener((obs, anterior, actual) -> {
+            if (anterior != null && actual == null) detenerAnimaciones();
+        });
     }
 
     private void agregarCampo(GridPane formulario, int fila, String texto,
@@ -197,6 +208,34 @@ public final class PersonaView {
         correoField.clear();
         fotoUrlField.clear();
         estadoLabel.setText("Estado: nuevo registro");
+    }
+
+    private void limpiarConAnimacion() {
+        if (!iniciar(animarLimpiar)) return;
+        try {
+            limpiarFormulario();
+            animarLimpiar.confirmarExito();
+        } catch (RuntimeException error) {
+            animarLimpiar.cancelar();
+            mostrarError(error.getMessage() == null ? "No fue posible limpiar" : error.getMessage());
+        }
+    }
+
+    private boolean iniciar(BotonAccionAnimado animacion) {
+        if (animarCrear.isActivo() || animarActualizar.isActivo() || animarLimpiar.isActivo()) {
+            return false;
+        }
+        return animacion.iniciar();
+    }
+
+    public boolean iniciarRegistro() { return iniciar(animarCrear); }
+    public void confirmarRegistro() { animarCrear.confirmarExito(); }
+    public void fallarRegistro() { animarCrear.cancelar(); }
+    public boolean iniciarActualizacion() { return iniciar(animarActualizar); }
+    public void confirmarActualizacion() { animarActualizar.confirmarExito(); }
+    public void fallarActualizacion() { animarActualizar.cancelar(); }
+    public void detenerAnimaciones() {
+        animarCrear.detener(); animarActualizar.detener(); animarLimpiar.detener();
     }
 
     private String valor(String texto) { return texto == null ? "" : texto; }

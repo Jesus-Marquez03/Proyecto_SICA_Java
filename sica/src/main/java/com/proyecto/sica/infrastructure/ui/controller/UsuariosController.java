@@ -54,32 +54,42 @@ public final class UsuariosController {
     }
 
     private void crear() {
+        if (!vista.iniciarCreacion()) return;
         ejecutar(() -> crear.ejecutar(actor, vista.solicitudCrear()),
-                "Usuario creado correctamente");
+                "Usuario creado correctamente", vista::confirmarCreacion, vista::fallarCreacion);
     }
 
     private void actualizar() {
         if (vista.seleccionado() == null) { vista.error("Selecciona un usuario"); return; }
+        if (!vista.iniciarActualizacion()) return;
         ejecutar(() -> actualizar.ejecutar(actor, vista.solicitudActualizar()),
-                "Usuario actualizado correctamente");
+                "Usuario actualizado correctamente",
+                vista::confirmarActualizacion, vista::fallarActualizacion);
     }
 
     private void cambiarEstado() {
         Usuario seleccionado = vista.seleccionado();
         if (seleccionado == null) { vista.error("Selecciona un usuario"); return; }
+        if (!vista.iniciarCambioEstado()) return;
         boolean activar = !seleccionado.isActivo();
         ejecutar(() -> {
             cambiarEstado.ejecutar(actor, seleccionado.getId(), activar);
             return seleccionado;
-        }, activar ? "Usuario activado correctamente" : "Usuario desactivado correctamente");
+        }, activar ? "Usuario activado correctamente" : "Usuario desactivado correctamente",
+                vista::confirmarCambioEstado, vista::fallarCambioEstado);
     }
 
-    private void ejecutar(java.util.concurrent.Callable<Usuario> operacion, String mensajeExito) {
+    private void ejecutar(java.util.concurrent.Callable<Usuario> operacion, String mensajeExito,
+            Runnable confirmar, Runnable fallar) {
         vista.cargando();
         EjecutorTareasUi.ejecutar(operacion, resultado -> {
+            confirmar.run();
             vista.mostrarConfirmacion(mensajeExito);
             cargar();
-        }, this::error);
+        }, error -> {
+            fallar.run();
+            error(error);
+        });
     }
 
     private boolean tiene(String permiso) { return actor.getRol().tienePermiso(permiso); }

@@ -6,6 +6,7 @@ import com.proyecto.sica.domain.entity.Empresa;
 import com.proyecto.sica.domain.entity.Rol;
 import com.proyecto.sica.domain.entity.Usuario;
 import com.proyecto.sica.infrastructure.ui.components.EncabezadoModulo;
+import com.proyecto.sica.infrastructure.ui.components.BotonAccionAnimado;
 import com.proyecto.sica.infrastructure.ui.components.ComboBoxLegible;
 import com.proyecto.sica.infrastructure.ui.components.TablaCopiable;
 import com.proyecto.sica.infrastructure.ui.components.TipoIcono;
@@ -49,6 +50,14 @@ public final class UsuariosView {
     private final Button actualizar = new Button("Guardar cambios");
     private final Button limpiar = new Button("Limpiar");
     private final Button cambiarEstado = new Button("Cambiar estado");
+    private final BotonAccionAnimado animarCrear =
+            new BotonAccionAnimado(crear, "Usuario creado");
+    private final BotonAccionAnimado animarActualizar =
+            new BotonAccionAnimado(actualizar, "Cambios guardados");
+    private final BotonAccionAnimado animarLimpiar =
+            new BotonAccionAnimado(limpiar, "Limpiado");
+    private final BotonAccionAnimado animarEstado =
+            new BotonAccionAnimado(cambiarEstado, "Estado cambiado");
     private final Label estado = new Label();
     private Consumer<String> onConfirmacion = mensaje -> { };
 
@@ -65,7 +74,9 @@ public final class UsuariosView {
         VBox formularioCaja = tarjeta("Datos del usuario", formulario);
         HBox detalleId = crearDetalleId();
         formularioCaja.getChildren().add(1, detalleId);
-        HBox acciones = new HBox(9, crear, actualizar, limpiar, cambiarEstado, estado);
+        HBox acciones = new HBox(9, animarCrear.getContenedor(),
+                animarActualizar.getContenedor(), animarLimpiar.getContenedor(),
+                animarEstado.getContenedor(), estado);
         acciones.setAlignment(Pos.CENTER_LEFT);
         formularioCaja.getChildren().add(acciones);
         HBox cuerpo = new HBox(14, tablaCaja, formularioCaja);
@@ -86,7 +97,7 @@ public final class UsuariosView {
         actualizar.getStyleClass().add("boton-neutro");
         limpiar.setId("usuario-limpiar");
         limpiar.getStyleClass().add("boton-neutro");
-        limpiar.setOnAction(evento -> limpiarFormulario());
+        limpiar.setOnAction(evento -> limpiarConAnimacion());
         cambiarEstado.getStyleClass().add("boton-neutro");
         permisos.getStyleClass().add("permisos-consulta");
         permisos.setEditable(false);
@@ -98,6 +109,9 @@ public final class UsuariosView {
         tabla.getSelectionModel().selectedItemProperty().addListener(
                 (obs, anterior, seleccionado) -> mostrarSeleccion(seleccionado));
         rol.valueProperty().addListener((obs, anterior, seleccionado) -> mostrarPermisos(seleccionado));
+        root.sceneProperty().addListener((obs, anterior, actual) -> {
+            if (anterior != null && actual == null) detenerAnimaciones();
+        });
     }
 
     private void configurarTabla() {
@@ -235,6 +249,37 @@ public final class UsuariosView {
         estado.setText("");
     }
 
+    private void limpiarConAnimacion() {
+        if (!iniciar(animarLimpiar)) return;
+        try {
+            limpiarFormulario();
+            animarLimpiar.confirmarExito();
+        } catch (RuntimeException error) {
+            animarLimpiar.cancelar();
+            this.error(error.getMessage() == null ? "No fue posible limpiar" : error.getMessage());
+        }
+    }
+
+    private boolean iniciar(BotonAccionAnimado animacion) {
+        if (animarCrear.isActivo() || animarActualizar.isActivo()
+                || animarLimpiar.isActivo() || animarEstado.isActivo()) return false;
+        return animacion.iniciar();
+    }
+
+    public boolean iniciarCreacion() { return iniciar(animarCrear); }
+    public void confirmarCreacion() { animarCrear.confirmarExito(); }
+    public void fallarCreacion() { animarCrear.cancelar(); }
+    public boolean iniciarActualizacion() { return iniciar(animarActualizar); }
+    public void confirmarActualizacion() { animarActualizar.confirmarExito(); }
+    public void fallarActualizacion() { animarActualizar.cancelar(); }
+    public boolean iniciarCambioEstado() { return iniciar(animarEstado); }
+    public void confirmarCambioEstado() { animarEstado.confirmarExito(); }
+    public void fallarCambioEstado() { animarEstado.cancelar(); }
+    public void detenerAnimaciones() {
+        animarCrear.detener(); animarActualizar.detener();
+        animarLimpiar.detener(); animarEstado.detener();
+    }
+
     public void mostrarDatos(List<Usuario> usuarios, List<Rol> roles, List<Empresa> empresas) {
         tabla.setItems(FXCollections.observableArrayList(usuarios));
         rol.setItems(FXCollections.observableArrayList(roles));
@@ -275,6 +320,10 @@ public final class UsuariosView {
     }
     public void cargando() { estado.setText("Consultando..."); habilitar(false); }
     public void error(String mensaje) { estado.setText(mensaje); habilitar(true); }
-    private void habilitar(boolean valor) { crear.setDisable(!valor); actualizar.setDisable(!valor); cambiarEstado.setDisable(!valor); }
+    private void habilitar(boolean valor) {
+        crear.setDisable(!valor || animarCrear.isActivo());
+        actualizar.setDisable(!valor || animarActualizar.isActivo());
+        cambiarEstado.setDisable(!valor || animarEstado.isActivo());
+    }
     public Parent getRoot() { return root; }
 }

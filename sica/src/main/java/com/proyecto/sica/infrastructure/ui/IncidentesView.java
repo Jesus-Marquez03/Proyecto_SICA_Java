@@ -4,6 +4,7 @@ import com.proyecto.sica.domain.entity.EstadoIncidente;
 import com.proyecto.sica.domain.entity.GravedadIncidente;
 import com.proyecto.sica.domain.entity.Incidente;
 import com.proyecto.sica.infrastructure.ui.components.EncabezadoModulo;
+import com.proyecto.sica.infrastructure.ui.components.BotonAccionAnimado;
 import com.proyecto.sica.infrastructure.ui.components.ComboBoxLegible;
 import com.proyecto.sica.infrastructure.ui.components.TablaCopiable;
 import com.proyecto.sica.infrastructure.ui.components.TipoIcono;
@@ -52,6 +53,14 @@ public final class IncidentesView {
     private final Button actualizar = new Button("Guardar seguimiento");
     private final Button restringir = new Button("Aplicar prohibicion");
     private final Button limpiar = new Button("Limpiar");
+    private final BotonAccionAnimado animarRegistrar =
+            new BotonAccionAnimado(registrar, "Incidente registrado");
+    private final BotonAccionAnimado animarActualizar =
+            new BotonAccionAnimado(actualizar, "Seguimiento guardado");
+    private final BotonAccionAnimado animarRestringir =
+            new BotonAccionAnimado(restringir, "Prohibición aplicada");
+    private final BotonAccionAnimado animarLimpiar =
+            new BotonAccionAnimado(limpiar, "Limpiado");
     private final TextField idIncidenteDetalle = identificadorLectura("incidente-id-detalle");
     private final TextField idPersonaDetalle = identificadorLectura("incidente-persona-id-detalle");
     private final TextField idVisitaDetalle = identificadorLectura("incidente-visita-id-detalle");
@@ -125,8 +134,10 @@ public final class IncidentesView {
         restringir.getStyleClass().add("boton-critico");
         limpiar.setId("incidente-limpiar");
         limpiar.getStyleClass().add("boton-neutro");
-        limpiar.setOnAction(evento -> limpiarFormulario());
-        HBox accionesBotones = new HBox(10, registrar, actualizar, restringir, limpiar);
+        limpiar.setOnAction(evento -> limpiarConAnimacion());
+        HBox accionesBotones = new HBox(10, animarRegistrar.getContenedor(),
+                animarActualizar.getContenedor(), animarRestringir.getContenedor(),
+                animarLimpiar.getContenedor());
         Label tituloFormulario = new Label("Registro y seguimiento");
         tituloFormulario.getStyleClass().add("titulo-formulario-interno");
         configurarRelacionesDetalle();
@@ -140,6 +151,9 @@ public final class IncidentesView {
         BorderPane.setMargin(cuerpo, new Insets(16, 0, 0, 0));
         tabla.getSelectionModel().selectedItemProperty().addListener(
                 (obs, anterior, seleccionado) -> mostrarSeleccion(seleccionado));
+        root.sceneProperty().addListener((obs, anterior, actual) -> {
+            if (anterior != null && actual == null) detenerAnimaciones();
+        });
     }
 
     private void agregarCampo(GridPane grid, int fila, int columna, String texto,
@@ -186,6 +200,37 @@ public final class IncidentesView {
         acciones.clear();
         gravedad.setValue(GravedadIncidente.BAJA);
         estado.setValue(EstadoIncidente.ABIERTO);
+    }
+
+    private void limpiarConAnimacion() {
+        if (!iniciar(animarLimpiar)) return;
+        try {
+            limpiarFormulario();
+            animarLimpiar.confirmarExito();
+        } catch (RuntimeException error) {
+            animarLimpiar.cancelar();
+            mostrarError(error.getMessage() == null ? "No fue posible limpiar" : error.getMessage());
+        }
+    }
+
+    private boolean iniciar(BotonAccionAnimado animacion) {
+        if (animarRegistrar.isActivo() || animarActualizar.isActivo()
+                || animarRestringir.isActivo() || animarLimpiar.isActivo()) return false;
+        return animacion.iniciar();
+    }
+
+    public boolean iniciarRegistro() { return iniciar(animarRegistrar); }
+    public void confirmarRegistro() { animarRegistrar.confirmarExito(); }
+    public void fallarRegistro() { animarRegistrar.cancelar(); }
+    public boolean iniciarActualizacion() { return iniciar(animarActualizar); }
+    public void confirmarActualizacion() { animarActualizar.confirmarExito(); }
+    public void fallarActualizacion() { animarActualizar.cancelar(); }
+    public boolean iniciarRestriccion() { return iniciar(animarRestringir); }
+    public void confirmarRestriccion() { animarRestringir.confirmarExito(); }
+    public void fallarRestriccion() { animarRestringir.cancelar(); }
+    public void detenerAnimaciones() {
+        animarRegistrar.detener(); animarActualizar.detener();
+        animarRestringir.detener(); animarLimpiar.detener();
     }
 
     private void configurarRelacionesDetalle() {
