@@ -12,6 +12,9 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.text.Font;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +39,7 @@ class BotonAccionAnimadoTest {
     void conservaEspacioEsperaResultadoYRestauraTexto() throws Exception {
         Contexto contexto = ejecutarEnFx(() -> crearContexto("Registrar", "Registrado"));
         double posicionVecino = ejecutarEnFx(() -> contexto.vecino().getLayoutX());
+        Font fuenteOriginal = ejecutarEnFx(() -> contexto.boton().getFont());
 
         assertTrue(ejecutarEnFx(contexto.animacion()::iniciar));
         assertFalse(ejecutarEnFx(contexto.animacion()::iniciar));
@@ -52,7 +56,22 @@ class BotonAccionAnimadoTest {
         ejecutarEnFx(() -> { contexto.animacion().confirmarExito(); return null; });
         Thread.sleep(760);
         ejecutarEnFx(() -> {
-            assertTrue(contieneTexto(contexto.boton().getGraphic(), "Registrado"));
+            contexto.fila().applyCss();
+            contexto.fila().layout();
+            Label etiqueta = buscarMensaje(contexto.boton().getGraphic(), "Registrado");
+            assertEquals(fuenteOriginal.getFamily(), etiqueta.getFont().getFamily());
+            assertEquals(fuenteOriginal.getSize(), etiqueta.getFont().getSize(), 0.01);
+            assertEquals(fuenteOriginal.getStyle(), etiqueta.getFont().getStyle());
+            assertTrue(etiqueta.getWidth() >= etiqueta.prefWidth(-1) - 0.5);
+
+            HBox confirmacion = (HBox) contexto.boton().getGraphic();
+            assertEquals(5, confirmacion.getSpacing(), 0.01);
+            assertEquals(javafx.geometry.Pos.CENTER, confirmacion.getAlignment());
+            StackPane cajaCheck = (StackPane) confirmacion.getChildren().get(0);
+            SVGPath check = (SVGPath) cajaCheck.getChildren().get(0);
+            assertEquals(12, cajaCheck.getPrefWidth(), 0.01);
+            assertTrue(check.getBoundsInParent().getWidth() <= 13);
+            assertEquals(posicionVecino, contexto.vecino().getLayoutX(), 0.01);
             return null;
         });
 
@@ -61,6 +80,36 @@ class BotonAccionAnimadoTest {
             assertFalse(contexto.animacion().isActivo());
             assertEquals("Registrar", contexto.boton().getText());
             assertFalse(contexto.boton().isDisabled());
+            return null;
+        });
+    }
+
+    @Test
+    void mensajeLargoConservaFuenteCompletaSinInvadirAlVecino() throws Exception {
+        Contexto contexto = ejecutarEnFx(() -> crearContexto(
+                "Aplicar prohibicion", "Prohibición aplicada"));
+        Font fuenteOriginal = ejecutarEnFx(() -> contexto.boton().getFont());
+        double posicionVecino = ejecutarEnFx(() -> contexto.vecino().getLayoutX());
+
+        ejecutarEnFx(() -> {
+            assertTrue(contexto.animacion().iniciar());
+            contexto.animacion().confirmarExito();
+            return null;
+        });
+        Thread.sleep(980);
+
+        ejecutarEnFx(() -> {
+            contexto.fila().applyCss();
+            contexto.fila().layout();
+            Label etiqueta = buscarMensaje(contexto.boton().getGraphic(), "Prohibición aplicada");
+            assertEquals(fuenteOriginal.getSize(), etiqueta.getFont().getSize(), 0.01);
+            assertEquals(fuenteOriginal.getFamily(), etiqueta.getFont().getFamily());
+            assertEquals(fuenteOriginal.getStyle(), etiqueta.getFont().getStyle());
+            assertEquals("Prohibición aplicada", etiqueta.getText());
+            assertFalse(etiqueta.getText().contains("..."));
+            assertTrue(etiqueta.getWidth() >= etiqueta.prefWidth(-1) - 0.5);
+            assertEquals(posicionVecino, contexto.vecino().getLayoutX(), 0.01);
+            contexto.animacion().detener();
             return null;
         });
     }
@@ -104,11 +153,16 @@ class BotonAccionAnimadoTest {
     }
 
     private boolean contieneTexto(Node nodo, String texto) {
-        if (nodo == null) return false;
-        if (nodo instanceof Label etiqueta && texto.equals(etiqueta.getText())) return true;
+        return buscarMensaje(nodo, texto) != null;
+    }
+
+    private Label buscarMensaje(Node nodo, String texto) {
+        if (nodo == null) return null;
+        if (nodo instanceof Label etiqueta && texto.equals(etiqueta.getText())) return etiqueta;
         return nodo.lookupAll(".label").stream()
                 .filter(Label.class::isInstance).map(Label.class::cast)
-                .anyMatch(etiqueta -> texto.equals(etiqueta.getText()));
+                .filter(etiqueta -> texto.equals(etiqueta.getText()))
+                .findFirst().orElse(null);
     }
 
     private <T> T ejecutarEnFx(java.util.concurrent.Callable<T> accion) throws Exception {
