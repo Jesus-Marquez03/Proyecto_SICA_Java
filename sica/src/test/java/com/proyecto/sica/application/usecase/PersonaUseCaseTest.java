@@ -108,6 +108,14 @@ class PersonaUseCaseTest {
                 () -> crear.ejecutar(sinPermiso, solicitud(null, "105", TipoPersona.VISITANTE)));
     }
 
+    @Test
+    void rechazaUrlDeFotografiaSinHttps() {
+        SolicitudPersona insegura = new SolicitudPersona(null, "CC", "106", "Nombre",
+                "Apellido", null, null, TipoPersona.VISITANTE,
+                "http://ejemplo.com/foto.jpg");
+        assertThrows(ValidacionException.class, () -> crear.ejecutar(actor, insegura));
+    }
+
     private SolicitudPersona solicitud(Long empresaId, String documento, TipoPersona tipo) {
         return new SolicitudPersona(empresaId, "CC", documento, "Nombre", "Apellido",
                 null, null, tipo, null);
