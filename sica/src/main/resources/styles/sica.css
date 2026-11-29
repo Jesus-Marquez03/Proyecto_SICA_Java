@@ -132,8 +132,6 @@
 }
 .boton-accion-mensaje {
     -fx-text-fill: #222222;
-    -fx-font-size: 10px;
-    -fx-font-weight: 700;
 }
 .boton-principal .boton-accion-carga,
 .boton-principal .boton-accion-check { -fx-stroke: white; }
