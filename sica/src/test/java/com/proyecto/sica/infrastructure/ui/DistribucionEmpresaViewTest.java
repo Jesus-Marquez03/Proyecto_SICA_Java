@@ -51,8 +51,7 @@ class DistribucionEmpresaViewTest {
                 VBox tarjeta = (VBox) root.lookup("#empresas-tarjeta-formulario");
                 TableView<?> tabla = (TableView<?>) root.lookup("#empresas-tabla");
                 HBox acciones = (HBox) root.lookup("#empresas-acciones");
-                List<Button> botones = acciones.getChildren().stream()
-                        .filter(Button.class::isInstance).map(Button.class::cast).toList();
+                List<Button> botones = botones(acciones);
 
                 assertTrue(tarjeta.getWidth() >= 390);
                 assertTrue(tabla.getWidth() >= 620);
@@ -61,12 +60,19 @@ class DistribucionEmpresaViewTest {
                         botones.stream().map(Button::getText).toList());
                 assertTrue(botones.stream().allMatch(
                         boton -> boton.getWidth() >= boton.prefWidth(-1)));
-                assertTrue(botones.stream().mapToDouble(Button::getLayoutY)
+                assertTrue(acciones.getChildren().stream().mapToDouble(javafx.scene.Node::getLayoutY)
                         .distinct().count() == 1);
                 assertTrue(acciones.getWidth() >= acciones.prefWidth(-1));
             }
             return null;
         });
+    }
+
+    private List<Button> botones(HBox acciones) {
+        return acciones.getChildren().stream().map(nodo -> {
+            if (nodo instanceof Button boton) return boton;
+            return nodo instanceof Parent padre ? (Button) padre.lookup(".button") : null;
+        }).filter(java.util.Objects::nonNull).toList();
     }
 
     private <T> T ejecutarEnFx(java.util.concurrent.Callable<T> accion) throws Exception {
