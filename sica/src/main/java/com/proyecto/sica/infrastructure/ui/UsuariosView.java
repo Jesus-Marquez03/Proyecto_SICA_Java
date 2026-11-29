@@ -29,6 +29,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
@@ -74,9 +75,12 @@ public final class UsuariosView {
         VBox formularioCaja = tarjeta("Datos del usuario", formulario);
         HBox detalleId = crearDetalleId();
         formularioCaja.getChildren().add(1, detalleId);
-        HBox acciones = new HBox(9, animarCrear.getContenedor(),
+        HBox botonesAccion = new HBox(7, animarCrear.getContenedor(),
                 animarActualizar.getContenedor(), animarLimpiar.getContenedor(),
-                animarEstado.getContenedor(), estado);
+                animarEstado.getContenedor());
+        botonesAccion.setId("usuarios-botones-accion");
+        FlowPane acciones = new FlowPane(9, 6, botonesAccion, estado);
+        acciones.setId("usuarios-acciones");
         acciones.setAlignment(Pos.CENTER_LEFT);
         formularioCaja.getChildren().add(acciones);
         HBox cuerpo = new HBox(14, tablaCaja, formularioCaja);
