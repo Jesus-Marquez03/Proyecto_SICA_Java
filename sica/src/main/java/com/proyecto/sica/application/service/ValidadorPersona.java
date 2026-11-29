@@ -87,10 +87,8 @@ public final class ValidadorPersona {
         }
         try {
             URI uri = new URI(fotoUrl.trim());
-            if (uri.getScheme() == null
-                    || !(uri.getScheme().equalsIgnoreCase("http")
-                    || uri.getScheme().equalsIgnoreCase("https"))) {
-                throw new ValidacionException("La URL de fotografia debe usar http o https");
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
+                throw new ValidacionException("La URL de fotografia debe usar HTTPS");
             }
         } catch (URISyntaxException excepcion) {
             throw new ValidacionException("La URL de fotografia no es valida");
