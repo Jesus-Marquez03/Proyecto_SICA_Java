@@ -63,7 +63,7 @@ class IntroCinematicaSicaTest {
             IntroCinematicaSica intro = montar(1366, 768);
             IntroCinematicaSica.Proyectil proyectil = intro.getProyectiles().get(0);
             double xSuspendida = intro.posicionX(proyectil, 2.85, 1366);
-            assertEquals(xSuspendida, intro.posicionX(proyectil, 4.7, 1366), 2.0);
+            assertEquals(xSuspendida, intro.posicionX(proyectil, 4.7, 1366), 0.01);
             double ySuspendida = intro.posicionY(proyectil, 4.8, 768);
             double yFinal = intro.posicionY(proyectil, 6.3, 768);
             assertTrue(yFinal > ySuspendida + 180);
@@ -73,13 +73,36 @@ class IntroCinematicaSicaTest {
     }
 
     @Test
-    void cargaLosDosRecursosCinematograficosLocales() throws Exception {
+    void proyectilesDesaceleranAntesDeDetenerseConLaMano() throws Exception {
+        ejecutarEnFx(() -> {
+            IntroCinematicaSica intro = montar(1366, 768);
+            IntroCinematicaSica.Proyectil proyectil = intro.getProyectiles().get(0);
+            double rapido = Math.abs(intro.posicionX(proyectil, 1.35, 1366)
+                    - intro.posicionX(proyectil, 1.10, 1366));
+            double medio = Math.abs(intro.posicionX(proyectil, 2.10, 1366)
+                    - intro.posicionX(proyectil, 1.85, 1366));
+            double lento = Math.abs(intro.posicionX(proyectil, 2.80, 1366)
+                    - intro.posicionX(proyectil, 2.55, 1366));
+            assertTrue(rapido > medio);
+            assertTrue(medio > lento);
+            assertEquals(0, intro.progresoBrazo(1.8), 0.001);
+            assertTrue(intro.progresoBrazo(2.38) > 0.3);
+            assertTrue(intro.progresoBrazo(2.38) < 0.7);
+            assertEquals(1, intro.progresoBrazo(2.85), 0.001);
+            return null;
+        });
+    }
+
+    @Test
+    void cargaLosTresRecursosCinematograficosLocales() throws Exception {
         ejecutarEnFx(() -> {
             IntroCinematicaSica intro = montar(1366, 768);
             assertFalse(intro.getEscenario().isError());
             assertFalse(intro.getGuardian().isError());
+            assertFalse(intro.getGuardianReposo().isError());
             assertTrue(intro.getEscenario().getWidth() > 1300);
             assertTrue(intro.getGuardian().getHeight() > 1200);
+            assertTrue(intro.getGuardianReposo().getHeight() > 1200);
             return null;
         });
     }
@@ -152,10 +175,9 @@ class IntroCinematicaSicaTest {
             IntroCinematicaSica intro = montar(1366, 768);
             Path destino = Path.of("target", "intro-evidencia");
             Files.createDirectories(destino);
-            double[] tiempos = {0.55, 0.95, 1.9, 2.85, 3.9, 5.7, 7.25, 8.65};
-            String[] nombres = {"01-escenario.png", "02-personaje.png",
-                    "03-disparo.png", "04-detencion.png", "05-suspension.png",
-                    "06-caida.png", "07-sica.png", "08-transicion.png"};
+            double[] tiempos = {0.95, 2.38, 2.85, 5.7};
+            String[] nombres = {"01-brazos-abajo.png", "02-brazo-mitad.png",
+                    "03-mano-y-balas-detenidas.png", "04-balas-cayendo.png"};
             for (int i = 0; i < tiempos.length; i++) {
                 intro.mostrarFotograma(tiempos[i]);
                 WritableImage captura = intro.snapshot(null, null);
