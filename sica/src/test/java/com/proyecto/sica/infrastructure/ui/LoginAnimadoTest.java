@@ -199,6 +199,21 @@ class LoginAnimadoTest {
     }
 
     @Test
+    void ventanaComienzaMaximizadaPeroConservaControlesNormales() throws Exception {
+        ejecutarEnFx(() -> {
+            Stage stage = new Stage();
+            SicaApplication.configurarVentanaInicial(stage);
+            assertTrue(stage.isMaximized());
+            assertFalse(stage.isFullScreen());
+            assertTrue(stage.isResizable());
+            assertEquals(1050, stage.getMinWidth());
+            assertEquals(680, stage.getMinHeight());
+            stage.close();
+            return null;
+        });
+    }
+
+    @Test
     void conservaEscenaYEstadoDeVentanaAlCambiarEntreLoginYDashboard() throws Exception {
         ejecutarEnFx(() -> {
             Stage stage = new Stage();
