@@ -56,15 +56,18 @@ public final class SicaApplication extends Application {
     /** Presenta la intro sobre el login ya preparado para lograr una transicion continua. */
     private void mostrarIntroduccion() {
         Parent login = prepararLogin();
-        introCinematica = new IntroCinematicaSica();
-        contenedorPrincipal.getChildren().setAll(login, introCinematica);
-        aplicarContenido(stage, contenedorPrincipal, 1100, 720,
-                getClass().getResource("/styles/sica.css").toExternalForm());
         try {
+            introCinematica = new IntroCinematicaSica();
+            contenedorPrincipal.getChildren().setAll(login, introCinematica);
+            aplicarContenido(stage, contenedorPrincipal, 1100, 720,
+                    getClass().getResource("/styles/sica.css").toExternalForm());
             introCinematica.reproducir(this::finalizarIntroduccion,
                     error -> finalizarIntroduccion());
         } catch (RuntimeException error) {
-            finalizarIntroduccion();
+            introCinematica = null;
+            contenedorPrincipal.getChildren().setAll(login);
+            aplicarContenido(stage, contenedorPrincipal, 1100, 720,
+                    getClass().getResource("/styles/sica.css").toExternalForm());
         }
     }
 
