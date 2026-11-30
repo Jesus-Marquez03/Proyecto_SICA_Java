@@ -16,6 +16,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.PixelWriter;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -32,12 +35,15 @@ import javafx.util.Duration;
 public final class IntroCinematicaSica extends StackPane {
     public static final double DURACION_TOTAL_MS = 9000;
     public static final double INICIO_DISPARO_MS = 1050;
+    public static final double INICIO_ELEVACION_BRAZO_MS = 1900;
     public static final double INICIO_SUSPENSION_MS = 2850;
     public static final double INICIO_CAIDA_MS = 4950;
     public static final double INICIO_IDENTIDAD_MS = 6750;
 
     private static final String RUTA_ESCENARIO = "/images/intro/escenario-seguridad.png";
     private static final String RUTA_GUARDIAN = "/images/intro/guardian-binario.png";
+    private static final String RUTA_GUARDIAN_REPOSO =
+            "/images/intro/guardian-brazos-abajo.png";
     private static final double SEGUNDO_DISPARO = INICIO_DISPARO_MS / 1000.0;
     private static final double SEGUNDO_SUSPENSION = INICIO_SUSPENSION_MS / 1000.0;
     private static final double SEGUNDO_CAIDA = INICIO_CAIDA_MS / 1000.0;
@@ -53,6 +59,9 @@ public final class IntroCinematicaSica extends StackPane {
     private final List<Proyectil> proyectiles = new ArrayList<>();
     private final Image escenario;
     private final Image guardian;
+    private final Image guardianReposo;
+    private final Image guardianBase;
+    private final Image brazoReposo;
     private AnimationTimer reloj;
     private FadeTransition salidaRapida;
     private Runnable alFinalizar;
@@ -67,6 +76,10 @@ public final class IntroCinematicaSica extends StackPane {
     public IntroCinematicaSica() {
         escenario = cargarImagen(RUTA_ESCENARIO);
         guardian = cargarImagen(RUTA_GUARDIAN);
+        guardianReposo = cargarImagen(RUTA_GUARDIAN_REPOSO);
+        Image[] capasBrazo = prepararCapasBrazo();
+        guardianBase = capasBrazo[0];
+        brazoReposo = capasBrazo[1];
         setId("intro-cinematica-sica");
         getStyleClass().add("intro-cinematica");
         setAlignment(Pos.CENTER);
@@ -130,6 +143,44 @@ public final class IntroCinematicaSica extends StackPane {
         for (int i = 0; i < alturas.length; i++) {
             proyectiles.add(new Proyectil(i % 2 == 0 ? -1 : 1, alturas[i], i));
         }
+    }
+
+    /** Separa el brazo relajado para poder rotarlo desde el hombro sin mover el cuerpo. */
+    private Image[] prepararCapasBrazo() {
+        int ancho = (int) guardianReposo.getWidth();
+        int alto = (int) guardianReposo.getHeight();
+        WritableImage base = new WritableImage(ancho, alto);
+        WritableImage brazo = new WritableImage(ancho, alto);
+        PixelReader reposo = guardianReposo.getPixelReader();
+        PixelReader levantado = guardian.getPixelReader();
+        PixelWriter escritorBase = base.getPixelWriter();
+        PixelWriter escritorBrazo = brazo.getPixelWriter();
+        double[] poligonoX = {604, 660, 710, 735, 758, 770, 744, 690, 642, 615};
+        double[] poligonoY = {250, 238, 282, 410, 585, 755, 818, 828, 710, 470};
+        for (int y = 0; y < alto; y++) {
+            for (int x = 0; x < ancho; x++) {
+                int pixelReposo = reposo.getArgb(x, y);
+                if (!dentroPoligono(x, y, poligonoX, poligonoY)) {
+                    escritorBase.setArgb(x, y, pixelReposo);
+                    continue;
+                }
+                escritorBrazo.setArgb(x, y, pixelReposo);
+                int pixelLevantado = levantado.getArgb(x, y);
+                escritorBase.setArgb(x, y, x < 700 ? pixelLevantado : 0x00000000);
+            }
+        }
+        return new Image[] {base, brazo};
+    }
+
+    private boolean dentroPoligono(double x, double y, double[] puntosX, double[] puntosY) {
+        boolean dentro = false;
+        for (int i = 0, j = puntosX.length - 1; i < puntosX.length; j = i++) {
+            boolean cruza = (puntosY[i] > y) != (puntosY[j] > y)
+                    && x < (puntosX[j] - puntosX[i]) * (y - puntosY[i])
+                    / (puntosY[j] - puntosY[i]) + puntosX[i];
+            if (cruza) dentro = !dentro;
+        }
+        return dentro;
     }
 
     /** Inicia una sola secuencia; los errores visuales conducen al login normal. */
@@ -273,24 +324,42 @@ public final class IntroCinematicaSica extends StackPane {
         g.fillOval(x + anchoImagen * 0.16, alto * 0.855 + camara.y,
                 anchoImagen * 0.72, alto * 0.075);
         g.setEffect(null);
+        double elevacionBrazo = progresoBrazo(tiempo);
+        double mezclaPoseFinal = suavizar(rango(elevacionBrazo, 0.82, 1));
+        g.setGlobalAlpha(1 - mezclaPoseFinal);
+        g.drawImage(guardianBase, x, y, anchoImagen, altoImagen);
+        double hombroX = x + anchoImagen * (660.0 / 1024.0);
+        double hombroY = y + altoImagen * (260.0 / 1536.0);
+        g.save();
+        g.translate(hombroX, hombroY);
+        g.rotate(-126 * elevacionBrazo);
+        double escalaBrazo = 1 - 0.70 * elevacionBrazo;
+        g.scale(escalaBrazo, escalaBrazo);
+        g.translate(-hombroX, -hombroY);
+        g.drawImage(brazoReposo, x, y, anchoImagen, altoImagen);
+        g.restore();
+        g.setGlobalAlpha(mezclaPoseFinal);
         g.drawImage(guardian, x, y, anchoImagen, altoImagen);
+        g.setGlobalAlpha(1);
 
         double manoX = x + anchoImagen * 0.716;
         double manoY = y + altoImagen * 0.185;
         double pulso = 0.65 + Math.sin(tiempo * 4.5) * 0.15;
         RadialGradient halo = new RadialGradient(0, 0, manoX, manoY,
                 alto * 0.095, false, CycleMethod.NO_CYCLE,
-                new Stop(0, Color.rgb(190, 255, 223, 0.24 * pulso)),
+                new Stop(0, Color.rgb(190, 255, 223,
+                        0.24 * pulso * elevacionBrazo)),
                 new Stop(1, Color.TRANSPARENT));
         g.setFill(halo);
         g.fillOval(manoX - alto * 0.095, manoY - alto * 0.095,
                 alto * 0.19, alto * 0.19);
-        if (tiempo >= 2.0 && tiempo < 6.65) {
+        if (elevacionBrazo > 0.05 && tiempo < 6.65) {
             g.setFont(Font.font("Consolas", FontWeight.BOLD, Math.max(9, alto * 0.014)));
             for (int i = 0; i < 18; i++) {
                 double angulo = i * 2.399 + tiempo * 0.18;
                 double radio = alto * (0.045 + (i % 5) * 0.012);
-                g.setFill(Color.rgb(127, 255, 190, 0.26 + (i % 4) * 0.08));
+                g.setFill(Color.rgb(127, 255, 190,
+                        (0.26 + (i % 4) * 0.08) * elevacionBrazo));
                 g.fillText((i & 1) == 0 ? "0" : "1",
                         manoX + Math.cos(angulo) * radio,
                         manoY + Math.sin(angulo) * radio);
@@ -357,13 +426,9 @@ public final class IntroCinematicaSica extends StackPane {
         double inicio = p.lado < 0 ? -ancho * 0.08 : ancho * 1.08;
         double parada = ancho * 0.60 + p.lado * (35 + p.indice * 10);
         if (tiempo <= SEGUNDO_DISPARO) return inicio;
-        if (tiempo >= SEGUNDO_SUSPENSION) {
-            double vibracion = tiempo < SEGUNDO_CAIDA
-                    ? Math.sin((tiempo - SEGUNDO_SUSPENSION) * 8 + p.indice) * 1.6 : 0;
-            return parada + vibracion;
-        }
-        double avance = suavizar((tiempo - SEGUNDO_DISPARO)
-                / (SEGUNDO_SUSPENSION - SEGUNDO_DISPARO));
+        if (tiempo >= SEGUNDO_SUSPENSION) return parada;
+        double normalizado = rango(tiempo, SEGUNDO_DISPARO, SEGUNDO_SUSPENSION);
+        double avance = 1 - Math.pow(1 - normalizado, 3);
         return inicio + (parada - inicio) * avance;
     }
 
@@ -372,6 +437,12 @@ public final class IntroCinematicaSica extends StackPane {
         if (tiempo <= SEGUNDO_CAIDA) return inicial;
         double caida = Math.min(1, (tiempo - SEGUNDO_CAIDA) / 1.25);
         return inicial + (alto * 0.88 - inicial) * caida * caida;
+    }
+
+    /** Progreso suavizado de la pose relajada a la pose con la palma extendida. */
+    double progresoBrazo(double tiempo) {
+        return suavizar(rango(tiempo, INICIO_ELEVACION_BRAZO_MS / 1000.0,
+                SEGUNDO_SUSPENSION));
     }
 
     private void dibujarConvergenciaIdentidad(GraphicsContext g, double ancho,
@@ -483,6 +554,7 @@ public final class IntroCinematicaSica extends StackPane {
     List<Proyectil> getProyectiles() { return proyectiles; }
     Image getEscenario() { return escenario; }
     Image getGuardian() { return guardian; }
+    Image getGuardianReposo() { return guardianReposo; }
 
     record Camara(double zoom, double x, double y) { }
     record ColumnaBinaria(double x, double inicioY, double velocidad, int longitud,
