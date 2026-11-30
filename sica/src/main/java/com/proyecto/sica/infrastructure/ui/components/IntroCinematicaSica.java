@@ -1,5 +1,7 @@
 package com.proyecto.sica.infrastructure.ui.components;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -13,21 +15,33 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.GaussianBlur;
+import javafx.scene.image.Image;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.RadialGradient;
+import javafx.scene.paint.Stop;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 
-/** Introduccion decorativa binaria que se ejecuta una vez al abrir SICA. */
+/** Introduccion cinematografica binaria que se ejecuta una vez al abrir SICA. */
 public final class IntroCinematicaSica extends StackPane {
-    public static final double DURACION_TOTAL_MS = 8000;
-    public static final double INICIO_DISPARO_MS = 850;
-    public static final double INICIO_SUSPENSION_MS = 2500;
-    public static final double INICIO_CAIDA_MS = 4400;
-    public static final double INICIO_IDENTIDAD_MS = 6000;
+    public static final double DURACION_TOTAL_MS = 9000;
+    public static final double INICIO_DISPARO_MS = 1050;
+    public static final double INICIO_SUSPENSION_MS = 2850;
+    public static final double INICIO_CAIDA_MS = 4950;
+    public static final double INICIO_IDENTIDAD_MS = 6750;
+
+    private static final String RUTA_ESCENARIO = "/images/intro/escenario-seguridad.png";
+    private static final String RUTA_GUARDIAN = "/images/intro/guardian-binario.png";
+    private static final double SEGUNDO_DISPARO = INICIO_DISPARO_MS / 1000.0;
+    private static final double SEGUNDO_SUSPENSION = INICIO_SUSPENSION_MS / 1000.0;
+    private static final double SEGUNDO_CAIDA = INICIO_CAIDA_MS / 1000.0;
+    private static final double SEGUNDO_IDENTIDAD = INICIO_IDENTIDAD_MS / 1000.0;
 
     enum Fase { APARICION, DISPARO, SUSPENSION, CAIDA, IDENTIDAD, FINALIZADA }
 
@@ -35,7 +49,10 @@ public final class IntroCinematicaSica extends StackPane {
     private final VBox identidad = new VBox(3);
     private final Button omitir = new Button("Omitir intro");
     private final List<ColumnaBinaria> columnas = new ArrayList<>();
+    private final List<Particula> particulas = new ArrayList<>();
     private final List<Proyectil> proyectiles = new ArrayList<>();
+    private final Image escenario;
+    private final Image guardian;
     private AnimationTimer reloj;
     private FadeTransition salidaRapida;
     private Runnable alFinalizar;
@@ -48,6 +65,8 @@ public final class IntroCinematicaSica extends StackPane {
     private double ultimoSegundo;
 
     public IntroCinematicaSica() {
+        escenario = cargarImagen(RUTA_ESCENARIO);
+        guardian = cargarImagen(RUTA_GUARDIAN);
         setId("intro-cinematica-sica");
         getStyleClass().add("intro-cinematica");
         setAlignment(Pos.CENTER);
@@ -82,15 +101,32 @@ public final class IntroCinematicaSica extends StackPane {
         getChildren().addAll(lienzo, identidad, omitir);
     }
 
+    private Image cargarImagen(String ruta) {
+        try (InputStream entrada = getClass().getResourceAsStream(ruta)) {
+            if (entrada == null) throw new IllegalStateException("No se encontro " + ruta);
+            Image imagen = new Image(entrada);
+            if (imagen.isError()) throw new IllegalStateException("No se pudo cargar " + ruta,
+                    imagen.getException());
+            return imagen;
+        } catch (IOException error) {
+            throw new IllegalStateException("No se pudo cerrar el recurso " + ruta, error);
+        }
+    }
+
     private void crearEscenaDeterminista() {
         Random random = new Random(8126);
-        for (int i = 0; i < 58; i++) {
+        for (int i = 0; i < 42; i++) {
             columnas.add(new ColumnaBinaria(random.nextDouble(), random.nextDouble(),
-                    0.09 + random.nextDouble() * 0.22,
-                    5 + random.nextInt(10), 0.16 + random.nextDouble() * 0.46,
-                    random.nextInt(64)));
+                    0.055 + random.nextDouble() * 0.15, 5 + random.nextInt(10),
+                    0.08 + random.nextDouble() * 0.26, random.nextInt(64),
+                    0.55 + random.nextDouble() * 0.7));
         }
-        double[] alturas = {-0.11, -0.065, -0.025, 0.02, 0.055, 0.095, 0.13};
+        for (int i = 0; i < 56; i++) {
+            particulas.add(new Particula(random.nextDouble(), random.nextDouble(),
+                    0.012 + random.nextDouble() * 0.035,
+                    0.6 + random.nextDouble() * 2.0, random.nextDouble() * Math.PI * 2));
+        }
+        double[] alturas = {-0.12, -0.075, -0.035, 0.005, 0.045, 0.085, 0.125};
         for (int i = 0; i < alturas.length; i++) {
             proyectiles.add(new Proyectil(i % 2 == 0 ? -1 : 1, alturas[i], i));
         }
@@ -133,152 +169,257 @@ public final class IntroCinematicaSica extends StackPane {
         double alto = getHeight() > 1 ? getHeight() : 768;
         GraphicsContext g = lienzo.getGraphicsContext2D();
         g.clearRect(0, 0, ancho, alto);
-        dibujarFondo(g, ancho, alto);
-        dibujarLluvia(g, ancho, alto, ultimoSegundo);
-        dibujarAtacantes(g, ancho, alto);
-        dibujarFigura(g, ancho, alto, ultimoSegundo);
-        dibujarProyectiles(g, ancho, alto, ultimoSegundo);
+        Camara camara = calcularCamara(ultimoSegundo, ancho, alto);
+        dibujarEscenario(g, ancho, alto, camara);
+        dibujarAtmosfera(g, ancho, alto, ultimoSegundo);
+        dibujarLluvia(g, ancho, alto, ultimoSegundo, camara);
+        dibujarDestellosLaterales(g, ancho, alto, ultimoSegundo);
+        dibujarGuardian(g, ancho, alto, ultimoSegundo, camara);
+        dibujarProyectiles(g, ancho, alto, ultimoSegundo, camara);
+        dibujarConvergenciaIdentidad(g, ancho, alto, ultimoSegundo);
+        dibujarVineta(g, ancho, alto, ultimoSegundo);
         actualizarIdentidad(ultimoSegundo);
         setOpacity(calcularOpacidad(ultimoSegundo));
     }
 
-    private void dibujarFondo(GraphicsContext g, double ancho, double alto) {
-        g.setFill(Color.web("#050706"));
-        g.fillRect(0, 0, ancho, alto);
-        g.setFill(Color.rgb(18, 25, 22, 0.72));
-        g.fillOval(ancho * 0.18, alto * 0.08, ancho * 0.64, alto * 1.12);
-        g.setFill(Color.rgb(0, 0, 0, 0.48));
-        g.fillRect(0, alto * 0.82, ancho, alto * 0.18);
+    private Camara calcularCamara(double tiempo, double ancho, double alto) {
+        double aproximacion = suavizar(rango(tiempo, 2.25, 3.55));
+        double seguimiento = suavizar(rango(tiempo, 4.95, 6.15));
+        double regreso = suavizar(rango(tiempo, 6.1, 6.8));
+        double zoom = 1 + aproximacion * 0.165 - seguimiento * 0.025
+                - regreso * 0.14;
+        double desplazamientoX = -ancho * 0.055 * aproximacion * (1 - regreso);
+        double desplazamientoY = alto * (0.09 * aproximacion * (1 - seguimiento)
+                + 0.035 * seguimiento * (1 - regreso));
+        return new Camara(zoom, desplazamientoX, desplazamientoY);
     }
 
-    private void dibujarLluvia(GraphicsContext g, double ancho, double alto, double tiempo) {
-        double desvanecer = tiempo < 6.7 ? 1 : Math.max(0, (7.7 - tiempo));
-        g.setFont(Font.font("Consolas", FontWeight.BOLD, Math.max(10, alto * 0.017)));
+    private void dibujarEscenario(GraphicsContext g, double ancho, double alto, Camara camara) {
+        double escalaBase = Math.max(ancho / escenario.getWidth(), alto / escenario.getHeight());
+        double anchoImagen = escenario.getWidth() * escalaBase * camara.zoom;
+        double altoImagen = escenario.getHeight() * escalaBase * camara.zoom;
+        double x = (ancho - anchoImagen) / 2 + camara.x;
+        double y = (alto - altoImagen) / 2 + camara.y * 0.38;
+        g.drawImage(escenario, x, y, anchoImagen, altoImagen);
+        LinearGradient profundidad = new LinearGradient(0, 0, 0, 1, true,
+                CycleMethod.NO_CYCLE, new Stop(0, Color.rgb(0, 0, 0, 0.10)),
+                new Stop(0.58, Color.TRANSPARENT),
+                new Stop(1, Color.rgb(0, 0, 0, 0.55)));
+        g.setFill(profundidad);
+        g.fillRect(0, 0, ancho, alto);
+    }
+
+    private void dibujarAtmosfera(GraphicsContext g, double ancho, double alto, double tiempo) {
+        g.setEffect(new GaussianBlur(alto * 0.018));
+        for (Particula p : particulas) {
+            double x = p.x * ancho + Math.sin(tiempo * p.velocidad + p.fase) * ancho * 0.012;
+            double y = ((p.y - tiempo * p.velocidad * 0.015 + 1.1) % 1.1) * alto;
+            double alpha = 0.09 + 0.11 * (0.5 + 0.5 * Math.sin(tiempo + p.fase));
+            g.setFill(Color.rgb(188, 240, 222, alpha));
+            g.fillOval(x, y, p.radio * 2.4, p.radio * 2.4);
+        }
+        g.setEffect(null);
+        RadialGradient niebla = new RadialGradient(0, 0, ancho * 0.5, alto * 0.72,
+                ancho * 0.48, false, CycleMethod.NO_CYCLE,
+                new Stop(0, Color.rgb(204, 224, 218, 0.10)),
+                new Stop(1, Color.TRANSPARENT));
+        g.setFill(niebla);
+        g.fillOval(ancho * 0.05, alto * 0.48, ancho * 0.9, alto * 0.54);
+    }
+
+    private void dibujarLluvia(GraphicsContext g, double ancho, double alto,
+            double tiempo, Camara camara) {
+        double desvanecer = tiempo < 6.45 ? 1 : Math.max(0, 1 - (tiempo - 6.45) / 1.1);
         g.setTextAlign(TextAlignment.CENTER);
         for (ColumnaBinaria columna : columnas) {
-            double yBase = ((columna.inicioY + tiempo * columna.velocidad) % 1.32) * alto
-                    - columna.longitud * alto * 0.025;
-            double x = columna.x * ancho;
+            double x = ((columna.x - 0.5) * camara.zoom + 0.5) * ancho + camara.x * 0.25;
+            double yBase = ((columna.inicioY + tiempo * columna.velocidad) % 1.28) * alto
+                    - columna.longitud * alto * 0.022;
+            double tamano = Math.max(9, alto * 0.014 * columna.escala);
+            g.setFont(Font.font("Consolas", FontWeight.BOLD, tamano));
             for (int i = 0; i < columna.longitud; i++) {
-                double brillo = columna.alpha * desvanecer * (1.0 - i / (double) columna.longitud);
-                if (i == 0) brillo = Math.min(0.92, brillo + 0.35);
-                g.setFill(Color.rgb(94, 255, 174, Math.max(0, brillo)));
+                double brillo = columna.alpha * desvanecer
+                        * (1.0 - i / (double) columna.longitud);
+                if (i == 0) brillo = Math.min(0.72, brillo + 0.24);
+                g.setFill(Color.rgb(96, 240, 172, Math.max(0, brillo)));
                 g.fillText(((i + columna.semilla) & 1) == 0 ? "0" : "1",
-                        x, yBase + i * alto * 0.025);
+                        x, yBase + i * alto * 0.022);
             }
         }
     }
 
-    private void dibujarAtacantes(GraphicsContext g, double ancho, double alto) {
-        g.setFill(Color.rgb(10, 11, 11, 0.88));
-        g.fillOval(ancho * 0.025, alto * 0.41, ancho * 0.055, alto * 0.11);
-        g.fillRoundRect(ancho * 0.012, alto * 0.50, ancho * 0.09, alto * 0.28, 18, 18);
-        g.fillOval(ancho * 0.92, alto * 0.41, ancho * 0.055, alto * 0.11);
-        g.fillRoundRect(ancho * 0.898, alto * 0.50, ancho * 0.09, alto * 0.28, 18, 18);
+    private void dibujarDestellosLaterales(GraphicsContext g, double ancho,
+            double alto, double tiempo) {
+        double intensidad = Math.sin(Math.PI * rango(tiempo, 1.05, 1.48));
+        if (intensidad <= 0) return;
+        g.setEffect(new GaussianBlur(18));
+        g.setFill(Color.rgb(255, 211, 136, 0.45 * intensidad));
+        g.fillOval(-ancho * 0.025, alto * 0.42, ancho * 0.09, alto * 0.13);
+        g.fillOval(ancho * 0.935, alto * 0.37, ancho * 0.09, alto * 0.13);
+        g.setEffect(null);
     }
 
-    private void dibujarFigura(GraphicsContext g, double ancho, double alto, double tiempo) {
-        double cx = ancho * 0.5;
-        double suelo = alto * 0.84;
-        double escala = Math.min(ancho / 1366.0, alto / 768.0);
-        double cabezaY = suelo - 430 * escala;
-        g.setEffect(new GaussianBlur(8 * escala));
-        g.setFill(Color.rgb(120, 255, 190, 0.14));
-        g.fillOval(cx - 76 * escala, cabezaY - 12 * escala, 152 * escala, 190 * escala);
+    private void dibujarGuardian(GraphicsContext g, double ancho, double alto,
+            double tiempo, Camara camara) {
+        double altoBase = alto * 0.91;
+        double escalaImagen = altoBase / guardian.getHeight() * camara.zoom;
+        double anchoImagen = guardian.getWidth() * escalaImagen;
+        double altoImagen = guardian.getHeight() * escalaImagen;
+        double x = ancho * 0.5 - anchoImagen * 0.5 + camara.x;
+        double y = alto * 0.91 - altoImagen + camara.y;
+
+        g.setEffect(new GaussianBlur(18));
+        g.setFill(Color.rgb(0, 0, 0, 0.56));
+        g.fillOval(x + anchoImagen * 0.16, alto * 0.855 + camara.y,
+                anchoImagen * 0.72, alto * 0.075);
         g.setEffect(null);
-        g.setFill(Color.web("#101313"));
-        g.fillOval(cx - 48 * escala, cabezaY, 96 * escala, 122 * escala);
-        g.fillRoundRect(cx - 116 * escala, cabezaY + 106 * escala,
-                232 * escala, 330 * escala, 70 * escala, 40 * escala);
-        g.setFill(Color.web("#262c2a"));
-        g.fillPolygon(new double[] {cx - 116 * escala, cx - 38 * escala, cx},
-                new double[] {cabezaY + 145 * escala, suelo, cabezaY + 190 * escala}, 3);
-        g.fillPolygon(new double[] {cx + 116 * escala, cx + 38 * escala, cx},
-                new double[] {cabezaY + 145 * escala, suelo, cabezaY + 190 * escala}, 3);
+        g.drawImage(guardian, x, y, anchoImagen, altoImagen);
 
-        double mano = suavizar(Math.min(1, Math.max(0, (tiempo - 1.35) / 0.8)));
-        double hombroX = cx + 76 * escala;
-        double hombroY = cabezaY + 165 * escala;
-        double manoX = hombroX + (105 * mano + 40) * escala;
-        double manoY = hombroY - (62 * mano) * escala;
-        g.setStroke(Color.web("#161a19"));
-        g.setLineWidth(38 * escala);
-        g.strokeLine(hombroX, hombroY, manoX - 10 * escala, manoY + 22 * escala);
-        g.setFill(Color.web("#b8b8b4"));
-        g.fillOval(manoX - 18 * escala, manoY - 23 * escala, 40 * escala, 54 * escala);
-        g.setStroke(Color.web("#d9d9d4"));
-        g.setLineWidth(5 * escala);
-        for (int i = 0; i < 4; i++) {
-            g.strokeLine(manoX + (i - 1.5) * 8 * escala, manoY,
-                    manoX + (i - 1.5) * 9 * escala, manoY - 35 * escala);
-        }
-
-        g.setFill(Color.rgb(190, 255, 220, 0.55));
-        g.setFont(Font.font("Consolas", FontWeight.BOLD, Math.max(9, 11 * escala)));
-        for (int i = 0; i < 24; i++) {
-            double angulo = i * 2.399;
-            double radio = (34 + (i % 6) * 18) * escala;
-            g.fillText((i & 1) == 0 ? "0" : "1",
-                    cx + Math.cos(angulo) * radio,
-                    cabezaY + 220 * escala + Math.sin(angulo) * radio * 1.55);
+        double manoX = x + anchoImagen * 0.716;
+        double manoY = y + altoImagen * 0.185;
+        double pulso = 0.65 + Math.sin(tiempo * 4.5) * 0.15;
+        RadialGradient halo = new RadialGradient(0, 0, manoX, manoY,
+                alto * 0.095, false, CycleMethod.NO_CYCLE,
+                new Stop(0, Color.rgb(190, 255, 223, 0.24 * pulso)),
+                new Stop(1, Color.TRANSPARENT));
+        g.setFill(halo);
+        g.fillOval(manoX - alto * 0.095, manoY - alto * 0.095,
+                alto * 0.19, alto * 0.19);
+        if (tiempo >= 2.0 && tiempo < 6.65) {
+            g.setFont(Font.font("Consolas", FontWeight.BOLD, Math.max(9, alto * 0.014)));
+            for (int i = 0; i < 18; i++) {
+                double angulo = i * 2.399 + tiempo * 0.18;
+                double radio = alto * (0.045 + (i % 5) * 0.012);
+                g.setFill(Color.rgb(127, 255, 190, 0.26 + (i % 4) * 0.08));
+                g.fillText((i & 1) == 0 ? "0" : "1",
+                        manoX + Math.cos(angulo) * radio,
+                        manoY + Math.sin(angulo) * radio);
+            }
         }
     }
 
     private void dibujarProyectiles(GraphicsContext g, double ancho, double alto,
-            double tiempo) {
-        double escala = Math.min(ancho / 1366.0, alto / 768.0);
+            double tiempo, Camara camara) {
+        double escala = Math.min(ancho / 1366.0, alto / 768.0) * camara.zoom;
         for (int i = 0; i < proyectiles.size(); i++) {
             Proyectil p = proyectiles.get(i);
-            double x = posicionX(p, tiempo, ancho);
-            double y = posicionY(p, tiempo, alto);
+            double x = posicionX(p, tiempo, ancho) + camara.x * 0.52;
+            double y = posicionY(p, tiempo, alto) + camara.y * 0.38;
             double direccion = p.lado < 0 ? 1 : -1;
-            g.setStroke(Color.rgb(215, 255, 230, 0.20));
-            g.setLineWidth(3 * escala);
-            g.strokeLine(x - direccion * 68 * escala, y, x, y);
-            g.setEffect(new GaussianBlur(5 * escala));
-            g.setFill(Color.rgb(210, 255, 230, 0.28));
-            g.fillOval(x - 13 * escala, y - 7 * escala, 26 * escala, 14 * escala);
+            double angulo = tiempo >= SEGUNDO_CAIDA ? Math.min(1,
+                    (tiempo - SEGUNDO_CAIDA) / 0.7) * direccion * Math.PI * 0.42 : 0;
+            g.save();
+            g.translate(x, y);
+            g.rotate(Math.toDegrees(angulo));
+            g.setStroke(Color.rgb(189, 244, 220, 0.13));
+            g.setLineWidth(2.2 * escala);
+            g.strokeLine(-direccion * 92 * escala, 0, -direccion * 12 * escala, 0);
+            g.setEffect(new GaussianBlur(6 * escala));
+            g.setFill(Color.rgb(204, 244, 226, 0.24));
+            g.fillOval(-14 * escala, -6 * escala, 28 * escala, 12 * escala);
             g.setEffect(null);
-            g.setFill(Color.web("#d9dad8"));
-            g.fillRoundRect(x - 8 * escala, y - 3 * escala,
-                    16 * escala, 6 * escala, 4, 4);
-            if (tiempo >= 4.45) {
-                g.setFill(Color.rgb(105, 255, 174, 0.56));
-                g.setFont(Font.font("Consolas", Math.max(8, 10 * escala)));
-                g.fillText(((i + (int) (tiempo * 8)) & 1) == 0 ? "0" : "1",
-                        x + direccion * 15 * escala, y - 12 * escala);
-            }
+            LinearGradient metal = new LinearGradient(0, 0, 0, 1, true,
+                    CycleMethod.NO_CYCLE,
+                    new Stop(0, Color.web("#f6f2df")),
+                    new Stop(0.4, Color.web("#8c8d88")),
+                    new Stop(0.72, Color.web("#e0c790")),
+                    new Stop(1, Color.web("#4d504e")));
+            g.setFill(metal);
+            g.fillRoundRect(-10 * escala, -3.6 * escala, 16 * escala,
+                    7.2 * escala, 3.5 * escala, 3.5 * escala);
+            g.fillPolygon(new double[] {6 * escala, 13 * escala, 6 * escala},
+                    new double[] {-3.6 * escala, 0, 3.6 * escala}, 3);
+            g.setStroke(Color.rgb(255, 255, 255, 0.62));
+            g.setLineWidth(0.8 * escala);
+            g.strokeLine(-7 * escala, -2.0 * escala, 6 * escala, -2.0 * escala);
+            g.restore();
+            dibujarImpacto(g, x, y, p, tiempo, escala);
+        }
+    }
+
+    private void dibujarImpacto(GraphicsContext g, double x, double y,
+            Proyectil proyectil, double tiempo, double escala) {
+        double impacto = rango(tiempo, 6.02 + proyectil.indice * 0.025,
+                6.42 + proyectil.indice * 0.025);
+        if (impacto <= 0 || impacto >= 1) return;
+        double alpha = Math.sin(impacto * Math.PI);
+        g.setStroke(Color.rgb(204, 255, 225, 0.48 * alpha));
+        g.setLineWidth(1.3 * escala);
+        for (int j = 0; j < 6; j++) {
+            double angulo = Math.PI + j * Math.PI / 5.0;
+            double largo = (12 + j * 2.5) * escala * impacto;
+            g.strokeLine(x, y, x + Math.cos(angulo) * largo,
+                    y + Math.sin(angulo) * largo * 0.55);
         }
     }
 
     double posicionX(Proyectil p, double tiempo, double ancho) {
-        double centro = ancho * 0.5;
-        double inicio = p.lado < 0 ? -ancho * 0.05 : ancho * 1.05;
-        double parada = centro + p.lado * (85 + p.indice * 13);
-        if (tiempo <= 0.85) return inicio;
-        if (tiempo >= 2.5) return parada;
-        double avance = suavizar((tiempo - 0.85) / 1.65);
+        double inicio = p.lado < 0 ? -ancho * 0.08 : ancho * 1.08;
+        double parada = ancho * 0.60 + p.lado * (35 + p.indice * 10);
+        if (tiempo <= SEGUNDO_DISPARO) return inicio;
+        if (tiempo >= SEGUNDO_SUSPENSION) {
+            double vibracion = tiempo < SEGUNDO_CAIDA
+                    ? Math.sin((tiempo - SEGUNDO_SUSPENSION) * 8 + p.indice) * 1.6 : 0;
+            return parada + vibracion;
+        }
+        double avance = suavizar((tiempo - SEGUNDO_DISPARO)
+                / (SEGUNDO_SUSPENSION - SEGUNDO_DISPARO));
         return inicio + (parada - inicio) * avance;
     }
 
     double posicionY(Proyectil p, double tiempo, double alto) {
-        double inicial = alto * (0.48 + p.altura);
-        if (tiempo <= 4.4) return inicial;
-        double caida = Math.min(1, (tiempo - 4.4) / 1.55);
-        return inicial + (alto * 0.84 - inicial) * caida * caida;
+        double inicial = alto * (0.37 + p.altura);
+        if (tiempo <= SEGUNDO_CAIDA) return inicial;
+        double caida = Math.min(1, (tiempo - SEGUNDO_CAIDA) / 1.25);
+        return inicial + (alto * 0.88 - inicial) * caida * caida;
+    }
+
+    private void dibujarConvergenciaIdentidad(GraphicsContext g, double ancho,
+            double alto, double tiempo) {
+        double progreso = suavizar(rango(tiempo, 6.15, 7.38));
+        if (progreso <= 0) return;
+        g.setFont(Font.font("Consolas", FontWeight.BOLD, Math.max(9, alto * 0.015)));
+        g.setTextAlign(TextAlignment.CENTER);
+        for (int i = 0; i < 64; i++) {
+            double angulo = i * 2.399;
+            double radioInicial = Math.max(ancho, alto) * (0.18 + (i % 11) * 0.035);
+            double radio = radioInicial * (1 - progreso);
+            double x = ancho * 0.5 + Math.cos(angulo) * radio;
+            double y = alto * 0.5 + Math.sin(angulo) * radio * 0.58;
+            g.setFill(Color.rgb(151, 255, 207, (1 - progreso) * 0.48));
+            g.fillText((i & 1) == 0 ? "0" : "1", x, y);
+        }
+        g.setFill(Color.rgb(3, 5, 4, Math.min(0.84, progreso * 0.95)));
+        g.fillRect(0, 0, ancho, alto);
+    }
+
+    private void dibujarVineta(GraphicsContext g, double ancho, double alto, double tiempo) {
+        RadialGradient vineta = new RadialGradient(0, 0, ancho * 0.5, alto * 0.48,
+                Math.max(ancho, alto) * 0.68, false, CycleMethod.NO_CYCLE,
+                new Stop(0, Color.TRANSPARENT),
+                new Stop(0.68, Color.rgb(0, 0, 0, 0.12)),
+                new Stop(1, Color.rgb(0, 0, 0, 0.72)));
+        g.setFill(vineta);
+        g.fillRect(0, 0, ancho, alto);
+        if (tiempo > 8.15) {
+            double luz = suavizar(rango(tiempo, 8.15, 9.0));
+            g.setFill(Color.rgb(242, 242, 242, luz * 0.88));
+            g.fillRect(0, 0, ancho, alto);
+        }
     }
 
     private void actualizarIdentidad(double tiempo) {
-        double alpha = tiempo < 6 ? 0 : Math.min(1, (tiempo - 6) / 0.65);
-        if (tiempo > 7.45) alpha *= Math.max(0, (8 - tiempo) / 0.55);
+        double alpha = suavizar(rango(tiempo, SEGUNDO_IDENTIDAD, 7.42));
+        if (tiempo > 8.35) alpha *= Math.max(0, (9 - tiempo) / 0.65);
         identidad.setOpacity(alpha);
-        identidad.setScaleX(0.92 + alpha * 0.08);
-        identidad.setScaleY(0.92 + alpha * 0.08);
+        identidad.setScaleX(0.91 + alpha * 0.09);
+        identidad.setScaleY(0.91 + alpha * 0.09);
+        identidad.setTranslateY((1 - alpha) * 18);
     }
 
     private double calcularOpacidad(double tiempo) {
-        if (tiempo < 0.45) return Math.min(1, tiempo / 0.45);
-        if (tiempo > 7.5) return Math.max(0, (8 - tiempo) / 0.5);
+        if (tiempo < 0.55) return suavizar(tiempo / 0.55);
+        if (tiempo > 8.55) return Math.max(0, (9 - tiempo) / 0.45);
         return 1;
     }
 
@@ -289,6 +430,10 @@ public final class IntroCinematicaSica extends StackPane {
         else if (ms >= INICIO_SUSPENSION_MS) fase = Fase.SUSPENSION;
         else if (ms >= INICIO_DISPARO_MS) fase = Fase.DISPARO;
         else fase = Fase.APARICION;
+    }
+
+    private double rango(double valor, double inicio, double fin) {
+        return Math.max(0, Math.min(1, (valor - inicio) / (fin - inicio)));
     }
 
     private double suavizar(double valor) {
@@ -336,8 +481,12 @@ public final class IntroCinematicaSica extends StackPane {
     Fase getFase() { return fase; }
     double getUltimoSegundo() { return ultimoSegundo; }
     List<Proyectil> getProyectiles() { return proyectiles; }
+    Image getEscenario() { return escenario; }
+    Image getGuardian() { return guardian; }
 
+    record Camara(double zoom, double x, double y) { }
     record ColumnaBinaria(double x, double inicioY, double velocidad, int longitud,
-            double alpha, int semilla) { }
+            double alpha, int semilla, double escala) { }
+    record Particula(double x, double y, double velocidad, double radio, double fase) { }
     record Proyectil(int lado, double altura, int indice) { }
 }
