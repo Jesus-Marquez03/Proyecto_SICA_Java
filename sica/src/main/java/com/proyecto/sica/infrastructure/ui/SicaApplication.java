@@ -6,6 +6,7 @@ import com.proyecto.sica.application.service.PermisosSistema;
 import com.proyecto.sica.application.service.ServicioAutenticacion;
 import com.proyecto.sica.config.ConfiguracionAplicacion;
 import com.proyecto.sica.domain.entity.Usuario;
+import com.proyecto.sica.infrastructure.ui.components.IntroCinematicaSica;
 import com.proyecto.sica.infrastructure.ui.components.TipoIcono;
 import com.proyecto.sica.infrastructure.ui.components.TransicionAccesoSica;
 import com.proyecto.sica.infrastructure.ui.controller.AuditoriaController;
@@ -18,6 +19,7 @@ import com.proyecto.sica.infrastructure.ui.controller.ReportesController;
 import com.proyecto.sica.infrastructure.ui.controller.UsuariosController;
 import com.proyecto.sica.infrastructure.ui.controller.VisitasController;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
@@ -30,6 +32,7 @@ public final class SicaApplication extends Application {
     private ConfiguracionAplicacion configuracion;
     private LoginView loginView;
     private StackPane contenedorPrincipal;
+    private IntroCinematicaSica introCinematica;
     private TransicionAccesoSica transicionAcceso;
     private boolean accesoEnCurso;
     private VisitasController visitasController;
@@ -42,12 +45,42 @@ public final class SicaApplication extends Application {
         stage = stagePrincipal;
         configuracion = new ConfiguracionAplicacion();
         autenticacion = configuracion.getServicioAutenticacion();
+        configurarVentanaInicial(stage);
+        contenedorPrincipal = new StackPane();
+        mostrarIntroduccion();
+        stage.setMaximized(true);
+        stage.show();
+        Platform.runLater(() -> stage.setMaximized(true));
+    }
+
+    /** Presenta la intro sobre el login ya preparado para lograr una transicion continua. */
+    private void mostrarIntroduccion() {
+        Parent login = prepararLogin();
+        introCinematica = new IntroCinematicaSica();
+        contenedorPrincipal.getChildren().setAll(login, introCinematica);
+        aplicarContenido(stage, contenedorPrincipal, 1100, 720,
+                getClass().getResource("/styles/sica.css").toExternalForm());
+        try {
+            introCinematica.reproducir(this::finalizarIntroduccion,
+                    error -> finalizarIntroduccion());
+        } catch (RuntimeException error) {
+            finalizarIntroduccion();
+        }
+    }
+
+    private void finalizarIntroduccion() {
+        if (introCinematica == null) return;
+        IntroCinematicaSica introFinalizada = introCinematica;
+        introCinematica = null;
+        introFinalizada.detener();
+        contenedorPrincipal.getChildren().remove(introFinalizada);
+    }
+
+    static void configurarVentanaInicial(Stage stage) {
         stage.setTitle("SICA Zona Acme");
         stage.setMinWidth(1050);
         stage.setMinHeight(680);
-        contenedorPrincipal = new StackPane();
-        mostrarLogin();
-        stage.show();
+        stage.setMaximized(true);
     }
 
     private void mostrarLogin() {
@@ -310,6 +343,13 @@ public final class SicaApplication extends Application {
     }
 
     private void detenerVistasActivas() {
+        if (introCinematica != null) {
+            introCinematica.detener();
+            if (contenedorPrincipal != null) {
+                contenedorPrincipal.getChildren().remove(introCinematica);
+            }
+            introCinematica = null;
+        }
         if (transicionAcceso != null) {
             transicionAcceso.detener();
             if (contenedorPrincipal != null) {

@@ -574,6 +574,43 @@
     -fx-padding: 5px;
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.14), 14, 0.10, 0, 5);
 }
+
+/* Introduccion cinematografica: el acento verde queda limitado a esta vista. */
+.intro-cinematica {
+    -fx-background-color: #050706;
+}
+.intro-omitir {
+    -fx-background-color: rgba(17, 21, 19, 0.78);
+    -fx-background-radius: 18px;
+    -fx-border-color: rgba(210, 255, 230, 0.42);
+    -fx-border-radius: 18px;
+    -fx-text-fill: #f4f4f4;
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+    -fx-padding: 8px 15px;
+    -fx-cursor: hand;
+}
+.intro-omitir:hover,
+.intro-omitir:focused {
+    -fx-background-color: rgba(42, 58, 50, 0.94);
+    -fx-border-color: rgba(210, 255, 230, 0.82);
+}
+.intro-titulo-sica {
+    -fx-font-size: 64px;
+    -fx-font-weight: 900;
+    -fx-text-fill: white;
+    -fx-effect: dropshadow(gaussian, rgba(98,255,176,0.38), 18, 0.25, 0, 0);
+}
+.intro-zona-acme {
+    -fx-font-size: 17px;
+    -fx-font-weight: 800;
+    -fx-text-fill: #bfffd8;
+}
+.intro-subtitulo {
+    -fx-font-size: 13px;
+    -fx-text-fill: #b8bdbb;
+    -fx-padding: 8px 0 0 0;
+}
 .menu-copia-tabla .menu-item { -fx-background-radius: 7px; -fx-padding: 7px 12px; }
 .menu-copia-tabla .menu-item:focused { -fx-background-color: #e7e7e7; }
 .menu-copia-tabla .menu-item:focused .label { -fx-text-fill: #111111; }
