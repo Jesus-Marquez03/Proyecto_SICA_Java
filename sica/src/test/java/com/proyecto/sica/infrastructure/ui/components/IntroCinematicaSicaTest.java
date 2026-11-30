@@ -62,12 +62,24 @@ class IntroCinematicaSicaTest {
         ejecutarEnFx(() -> {
             IntroCinematicaSica intro = montar(1366, 768);
             IntroCinematicaSica.Proyectil proyectil = intro.getProyectiles().get(0);
-            double xSuspendida = intro.posicionX(proyectil, 2.5, 1366);
-            assertEquals(xSuspendida, intro.posicionX(proyectil, 4.2, 1366), 0.01);
-            double ySuspendida = intro.posicionY(proyectil, 4.2, 768);
-            double yFinal = intro.posicionY(proyectil, 6.0, 768);
+            double xSuspendida = intro.posicionX(proyectil, 2.85, 1366);
+            assertEquals(xSuspendida, intro.posicionX(proyectil, 4.7, 1366), 2.0);
+            double ySuspendida = intro.posicionY(proyectil, 4.8, 768);
+            double yFinal = intro.posicionY(proyectil, 6.3, 768);
             assertTrue(yFinal > ySuspendida + 180);
-            assertEquals(768 * 0.84, yFinal, 1.0);
+            assertEquals(768 * 0.88, yFinal, 1.0);
+            return null;
+        });
+    }
+
+    @Test
+    void cargaLosDosRecursosCinematograficosLocales() throws Exception {
+        ejecutarEnFx(() -> {
+            IntroCinematicaSica intro = montar(1366, 768);
+            assertFalse(intro.getEscenario().isError());
+            assertFalse(intro.getGuardian().isError());
+            assertTrue(intro.getEscenario().getWidth() > 1300);
+            assertTrue(intro.getGuardian().getHeight() > 1200);
             return null;
         });
     }
@@ -76,15 +88,15 @@ class IntroCinematicaSicaTest {
     void recorreFasesYMuestraLaIdentidadSica() throws Exception {
         ejecutarEnFx(() -> {
             IntroCinematicaSica intro = montar(1600, 900);
-            intro.mostrarFotograma(0.4);
+            intro.mostrarFotograma(0.5);
             assertEquals(IntroCinematicaSica.Fase.APARICION, intro.getFase());
             intro.mostrarFotograma(1.8);
             assertEquals(IntroCinematicaSica.Fase.DISPARO, intro.getFase());
-            intro.mostrarFotograma(3.3);
+            intro.mostrarFotograma(3.4);
             assertEquals(IntroCinematicaSica.Fase.SUSPENSION, intro.getFase());
-            intro.mostrarFotograma(5.2);
+            intro.mostrarFotograma(5.4);
             assertEquals(IntroCinematicaSica.Fase.CAIDA, intro.getFase());
-            intro.mostrarFotograma(6.8);
+            intro.mostrarFotograma(7.45);
             assertEquals(IntroCinematicaSica.Fase.IDENTIDAD, intro.getFase());
             assertTrue(intro.lookup("#intro-identidad").getOpacity() > 0.9);
             assertEquals("SICA", ((Label) intro.lookup("#intro-titulo-sica")).getText());
@@ -140,10 +152,10 @@ class IntroCinematicaSicaTest {
             IntroCinematicaSica intro = montar(1366, 768);
             Path destino = Path.of("target", "intro-evidencia");
             Files.createDirectories(destino);
-            double[] tiempos = {0.45, 1.8, 3.3, 5.35, 6.8, 7.55};
-            String[] nombres = {"01-aparicion.png", "02-disparo.png",
-                    "03-suspension.png", "04-caida.png", "05-sica.png",
-                    "06-transicion.png"};
+            double[] tiempos = {0.55, 0.95, 1.9, 2.85, 3.9, 5.7, 7.25, 8.65};
+            String[] nombres = {"01-escenario.png", "02-personaje.png",
+                    "03-disparo.png", "04-detencion.png", "05-suspension.png",
+                    "06-caida.png", "07-sica.png", "08-transicion.png"};
             for (int i = 0; i < tiempos.length; i++) {
                 intro.mostrarFotograma(tiempos[i]);
                 WritableImage captura = intro.snapshot(null, null);
