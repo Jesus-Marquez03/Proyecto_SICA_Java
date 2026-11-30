@@ -6,7 +6,6 @@ import com.proyecto.sica.application.service.PermisosSistema;
 import com.proyecto.sica.application.service.ServicioAutenticacion;
 import com.proyecto.sica.config.ConfiguracionAplicacion;
 import com.proyecto.sica.domain.entity.Usuario;
-import com.proyecto.sica.infrastructure.ui.components.IntroCinematicaSica;
 import com.proyecto.sica.infrastructure.ui.components.TipoIcono;
 import com.proyecto.sica.infrastructure.ui.components.TransicionAccesoSica;
 import com.proyecto.sica.infrastructure.ui.controller.AuditoriaController;
@@ -32,7 +31,6 @@ public final class SicaApplication extends Application {
     private ConfiguracionAplicacion configuracion;
     private LoginView loginView;
     private StackPane contenedorPrincipal;
-    private IntroCinematicaSica introCinematica;
     private TransicionAccesoSica transicionAcceso;
     private boolean accesoEnCurso;
     private VisitasController visitasController;
@@ -47,36 +45,10 @@ public final class SicaApplication extends Application {
         autenticacion = configuracion.getServicioAutenticacion();
         configurarVentanaInicial(stage);
         contenedorPrincipal = new StackPane();
-        mostrarIntroduccion();
+        mostrarContenido(prepararLogin(), 1100, 720);
         stage.setMaximized(true);
         stage.show();
         Platform.runLater(() -> stage.setMaximized(true));
-    }
-
-    /** Presenta la intro sobre el login ya preparado para lograr una transicion continua. */
-    private void mostrarIntroduccion() {
-        Parent login = prepararLogin();
-        try {
-            introCinematica = new IntroCinematicaSica();
-            contenedorPrincipal.getChildren().setAll(login, introCinematica);
-            aplicarContenido(stage, contenedorPrincipal, 1100, 720,
-                    getClass().getResource("/styles/sica.css").toExternalForm());
-            introCinematica.reproducir(this::finalizarIntroduccion,
-                    error -> finalizarIntroduccion());
-        } catch (RuntimeException error) {
-            introCinematica = null;
-            contenedorPrincipal.getChildren().setAll(login);
-            aplicarContenido(stage, contenedorPrincipal, 1100, 720,
-                    getClass().getResource("/styles/sica.css").toExternalForm());
-        }
-    }
-
-    private void finalizarIntroduccion() {
-        if (introCinematica == null) return;
-        IntroCinematicaSica introFinalizada = introCinematica;
-        introCinematica = null;
-        introFinalizada.detener();
-        contenedorPrincipal.getChildren().remove(introFinalizada);
     }
 
     static void configurarVentanaInicial(Stage stage) {
@@ -346,13 +318,6 @@ public final class SicaApplication extends Application {
     }
 
     private void detenerVistasActivas() {
-        if (introCinematica != null) {
-            introCinematica.detener();
-            if (contenedorPrincipal != null) {
-                contenedorPrincipal.getChildren().remove(introCinematica);
-            }
-            introCinematica = null;
-        }
         if (transicionAcceso != null) {
             transicionAcceso.detener();
             if (contenedorPrincipal != null) {
